@@ -61,6 +61,11 @@
 
 [插件明细与对比依据](docs/comparison.md) · [设备与分区](docs/device.md) · [插件与 IPTV 配置记录](docs/plugins.md) · [构建配置](configs/)
 
+## 参考帖子
+
+- [中兴 F7005TV3（电信 HW V3.1）不拆机刷 ImmortalWrt 教程](https://www.right.com.cn/forum/forum.php?mod=viewthread&tid=8501528&extra=page%3D1&page=1) — 免拆机刷机流程来源。
+- [中兴 F7005TV3（电信 HW V3.1）原生编译 ZWRT 固件分享，含配套 initramfs 和 TTL 教程](https://www.right.com.cn/forum/forum.php?mod=viewthread&tid=8501156&highlight=7005TV3) — 原版固件与 TTL 教程来源。
+
 ## 引用仓库
 
 - **固件上游**　[ZWRT](https://github.com/fxfall/ZWRT) 提供 F7005TV3 板级支持、内核和中兴光猫插件。
