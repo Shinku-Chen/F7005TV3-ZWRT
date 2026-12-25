@@ -33,6 +33,16 @@
 
 升级前先备份配置和应用数据，按[构建与升级说明](docs/standard.md)核对校验值和机型，再通过 LuCI 上传 `*-sysupgrade.bin`。无需套用首次刷机的内核修补步骤。
 
+### Full 真机验证
+
+在一台电信版 F7005TV3 HW V3.1 上，通过 SSH 执行 `sysupgrade` 升级到 [2026-12-25 Full](https://github.com/Shinku-Chen/F7005TV3-ZWRT/releases/tag/firmware-zwrt-20261225)（[构建 #7](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/runs/51743633755)）。**设备保留了原有配置并成功重启**。Linux 从 7.3.7 升至 7.3.10。
+
+- **启动**　上游 265 补丁自动选中 `ubiblock0_0`，无需手写 `root=`。SquashFS 根文件系统挂载成功，`/overlay` 可读写，升级后可用约 140 MiB。
+- **管理与配置**　SSH 可登录，LuCI 显示 MaoFan 登录页。PON、IPTV、网络、DHCP 和指定网关配置与备份一致。防火墙新增 OpenClash 引用，规则检查通过。
+- **软件包**　358 个包的名称和版本均与发布清单一致，Mihomo 核心校验通过。此版仍预装 Tailscale 和夸克 WebDAV。
+
+测试时光口无信号，未验证 PON 注册、实际联网和 IPTV 播放。此次仅测试 Full，未测试 Standard 或 LuCI 网页升级。
+
 ## 固件功能对比
 
 ✅ 表示默认包含，— 表示默认未包含。PonWrt 和 MaoWrt 适配其他硬件，仅供功能参考，不能互刷。
