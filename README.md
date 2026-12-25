@@ -47,8 +47,8 @@ gh release download -R Shinku-Chen/F7005TV3-ZWRT firmware-zwrt-20261209
 
 | 选项 | 产物 |
 | --- | --- |
-| `standard`（默认） | MaoFan、指定网关、iStore、IPTV、PON、SQM、流量统计、网页终端和文件管理器 |
-| `full` | Standard 全部组件，另含 OpenClash 与 ARM64 Mihomo、Tailscale 管理页、UDPXY、XUPnPD、夸克 WebDAV、tcpdump、ethtool、iperf3 和 mtr |
+| `standard`（默认） | MaoFan（默认）、Argon、UPnP（默认关闭）、ethtool-full、指定网关、iStore、IPTV、PON、SQM、流量统计、网页终端和文件管理器 |
+| `full` | Standard 全部组件，另含 OpenClash 与 ARM64 Mihomo、Tailscale 管理页、UDPXY、XUPnPD、夸克 WebDAV、tcpdump、iperf3 和 mtr |
 | `both` | 两个独立的构建任务，分别上传产物 |
 
 两个版本均使用 ZWRT 上游 265 补丁自动选择根设备，保留原始内核命令行。产物仅用于已有兼容布局的 LuCI 升级，保留 30 天。首次使用前请阅读[构建与升级说明](docs/standard.md)，旧版修改启动参数的流程不适用于这两个版本。

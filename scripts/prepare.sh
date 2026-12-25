@@ -50,6 +50,17 @@ fi
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 
+# Keep Argon's configuration migration and registration without switching themes.
+argon=feeds/luci/themes/luci-theme-argon/root/etc/uci-defaults/30_luci-theme-argon
+grep -Fq 'set luci.themes.Argon=/luci-static/argon' "$argon"
+sed -i '\|^[[:space:]]*set luci\.main\.mediaurlbase=/luci-static/argon$|d' "$argon"
+if grep -Fq 'mediaurlbase' "$argon"; then
+    echo "Review Argon theme selection in $argon" >&2
+    exit 1
+fi
+# Ship UPnP disabled by default without touching restored user settings.
+grep -Eq '^[[:space:]]*option[[:space:]]+enabled[[:space:]]+0$' feeds/packages/net/miniupnpd/files/upnpd.config
+
 # Leave CONFIG_CMDLINE untouched. Require the reviewed ZTE automatic ROOT_DEV path.
 kernel_cfg=target/linux/zte/zx279133/config-7.3
 patch_file=target/linux/zte/patches-7.3/265-mtd-ubi-auto-rootfs-ubiblock.patch
@@ -80,6 +91,10 @@ while read -r pkg; do
 done < shinku-packages.txt
 
 make defconfig
+if grep -Fxq 'CONFIG_PACKAGE_ethtool=y' .config; then
+    echo 'ethtool conflicts with ethtool-full' >&2
+    exit 1
+fi
 missing=0
 while read -r key; do
     if ! grep -Fxq "$key" .config; then

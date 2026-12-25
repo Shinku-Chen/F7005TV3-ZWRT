@@ -4,8 +4,8 @@
 
 ## 版本选择
 
-- `standard` 默认选择 37 个必选包。完整依赖由 ZWRT 解析。
-- `full` 在此基础上增加 `configs/plugins-full.conf` 中的 12 个包。Tailscale 及其管理页、OpenClash、UDPXY 和 XUPnPD 服务等使用上游 feeds。`configs/packages.full.conf` 引入 XUPnPD 界面和夸克 WebDAV，XUPnPD 启动脚本由服务包提供。Full 关闭 Ruby YJIT，避免额外 Rust 构建依赖。
+- `standard` 默认选择 40 个必选包。完整依赖由 ZWRT 解析。
+- `full` 在此基础上增加 `configs/plugins-full.conf` 中的 11 个包。Tailscale 及其管理页、OpenClash、UDPXY 和 XUPnPD 服务等使用上游 feeds。`configs/packages.full.conf` 引入 XUPnPD 界面和夸克 WebDAV，XUPnPD 启动脚本由服务包提供。Full 关闭 Ruby YJIT，避免额外 Rust 构建依赖。
 - `both` 并行构建两版。按 artifact 名称中的版本区分，解压到不同目录，内部固件文件名相同。名称中含 `config` 的产物不含固件。
 
 `scripts/mihomo.sh` 固定 OpenClash 的 core 提交与 ARM64 压缩包 SHA-256，检查 ELF 架构后内置到 `/etc/openclash/core/clash_meta`。完整构建还会从成品 SquashFS 中提取该文件复核哈希。升级内核文件时同步核对上游版本和摘要。未预置订阅、账户或云盘凭证，网络服务需按实际拓扑配置。纯桥接下部分功能需要额外的管理网络出口。
@@ -19,7 +19,11 @@
 - `configs/packages.extra.conf` 按仓库、提交、包目录锁定第三方源码。更新前检查包版本、许可证及依赖。构建脚本将其复制到 ZWRT 的 `package/shinku/`，避免生成无效的 iStore 系统软件源。
 - 在干净的 ZWRT 源码根目录运行 `bash /path/to/F7005TV3-ZWRT/scripts/prepare.sh` 可以复现标准版配置阶段，增强版在该命令前加 `EDITION=full`。脚本会修改该源码树，仅用于一次性构建目录。
 
-首次使用任一版本会切换到 MaoFan，保留 Bootstrap 备用。后续保留配置升级会沿用 LuCI 中记录的主题选择。不会写入个人网络、PON 认证、桥接、DHCP 或网关规则。指定网关通过本机 dnsmasq 分发 DHCPv4 选项，纯桥接时应在实际的 DHCP 服务器上配置。iStore 随镜像安装，在线目录和软件下载仍要求光猫本机能联网。
+两版首次初始化默认使用 MaoFan，也可切换至 Argon、Design 或 Bootstrap。Argon 仅注册主题并迁移自身配置。后续保留配置升级时，若已保留 luci.main.shinku_initialized 标记，会沿用原来的主题选择。
+
+两版都内置 UPnP 管理页，默认关闭服务，保留已有配置时沿用原设置。ethtool-full 替代精简版，命令仍为 `ethtool`。不要在 `extra_packages` 中重复指定精简版。
+
+固件不会写入个人网络、PON 认证、桥接、DHCP 或网关规则。指定网关通过本机 dnsmasq 分发 DHCPv4 选项，纯桥接时应在实际的 DHCP 服务器上配置。iStore 随镜像安装，在线目录和软件下载仍要求光猫本机能联网。
 
 ## 升级前检查
 
