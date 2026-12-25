@@ -30,23 +30,28 @@
 ## Releases
 
 - `firmware-zwrt-20261209` — 2026-12-09 构建的 initramfs / sysupgrade 固件与校验和
-- `firmware-patched-20261209` — 本次不拆机刷机实际使用的修改版 initramfs、内核与 sysupgrade（预发布，非官方产物）
+- `firmware-patched-20261209` — 历史实测修改版，Release 已撤下，仅保留标签和校验记录
 
 下载固件：
 
 ```bash
 gh release download -R Shinku-Chen/F7005TV3-ZWRT firmware-zwrt-20261209
-gh release download -R Shinku-Chen/F7005TV3-ZWRT firmware-patched-20261209
 ```
 
 > 修改版固件改动说明、完整不拆机流程与注意事项见 `docs/no-ttl-flashing.md`。
 > 原厂闪存备份与原厂环境变量（`env0.bin` 等）含设备唯一身份信息，未上传到 GitHub，请本地妥善保存；请勿套用他人的 env 文件，按指南从自己的备份生成。
 
-## 自动构建标准版
+## 自动构建 Standard / Full
 
-在 Actions → **Build ZWRT F7005TV3 firmware** 中选择包含本配置的分支并运行。默认构建面向已使用本仓库分区布局的 F7005TV3 的 LuCI 升级包。勾选 `check_only` 可单独检查配置，`extra_packages` 可追加空格分隔的包名。
+在 [GitHub Actions](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/workflows/build.yml) 选择 **Build ZWRT F7005TV3 firmware** → Run workflow。选择 `edition`，可用 `check_only` 单独验证包配置，用 `extra_packages` 追加空格分隔的包名。
 
-标准版内置 MaoFan 仪表盘、指定网关、iStore、IPTV、PON、SQM、流量统计、网页终端和文件管理器。详见[标准版构建与升级说明](docs/standard.md)。产物仅保存为 Actions artifact，保留 30 天。
+| 选项 | 产物 |
+| --- | --- |
+| `standard`（默认） | MaoFan、指定网关、iStore、IPTV、PON、SQM、流量统计、网页终端和文件管理器 |
+| `full` | Standard 全部组件，另含 OpenClash 与 ARM64 Mihomo、Tailscale 管理页、UDPXY、XUPnPD、夸克 WebDAV、tcpdump、ethtool、iperf3 和 mtr |
+| `both` | 两个独立的构建任务，分别上传产物 |
+
+两个版本均使用 ZWRT 上游 265 补丁自动选择根设备，保留原始内核命令行。产物仅用于已有兼容布局的 LuCI 升级，保留 30 天。首次使用前请阅读[构建与升级说明](docs/standard.md)，旧版修改启动参数的流程不适用于这两个版本。
 
 ## 相关链接
 

@@ -1,6 +1,14 @@
-# F7005TV3 标准版
+# F7005TV3 标准版与增强版
 
 适用于已运行 ZWRT、使用 16 MiB kernel 和 216 MiB 共享 UBI 的电信版 F7005TV3。仅生成原生 SquashFS sysupgrade 包，保留固件元数据。首次从原厂迁移和救援需要单独的内存版镜像，不能把本升级包写入原厂 B 槽。
+
+## 版本选择
+
+- `standard` 默认选择 37 个必选包。完整依赖由 ZWRT 解析。
+- `full` 在此基础上增加 `configs/plugins-full.conf` 中的 12 个包。Tailscale 及其管理页、OpenClash、UDPXY 和 XUPnPD 服务等使用上游 feeds。`configs/packages.full.conf` 引入 XUPnPD 界面和夸克 WebDAV，XUPnPD 启动脚本由服务包提供。Full 关闭 Ruby YJIT，避免额外 Rust 构建依赖。
+- `both` 并行构建两版。按 artifact 名称中的版本区分，解压到不同目录，内部固件文件名相同。名称中含 `config` 的产物不含固件。
+
+`scripts/mihomo.sh` 固定 OpenClash 的 core 提交与 ARM64 压缩包 SHA-256，检查 ELF 架构后内置到 `/etc/openclash/core/clash_meta`。完整构建还会从成品 SquashFS 中提取该文件复核哈希。升级内核文件时同步核对上游版本和摘要。未预置订阅、账户或云盘凭证，网络服务需按实际拓扑配置。纯桥接下部分功能需要额外的管理网络出口。
 
 ## 构建
 
@@ -9,13 +17,15 @@
 - `configs/base.config` 选择机型、APK、SquashFS 和简体中文。
 - `configs/plugins.conf` 选择通用软件，`configs/plugins-zte_f7005tv3.conf` 保留光猫驱动、PON、IPTV、SQM 和审计。每行一个必选包名。临时增选可用 `extra_packages`。
 - `configs/packages.extra.conf` 按仓库、提交、包目录锁定第三方源码。更新前检查包版本、许可证及依赖。构建脚本将其复制到 ZWRT 的 `package/shinku/`，避免生成无效的 iStore 系统软件源。
-- 在干净的 ZWRT 源码根目录运行 `bash /path/to/F7005TV3-ZWRT/scripts/prepare.sh` 可以复现配置阶段。脚本会修改该源码树，仅用于一次性构建目录。
+- 在干净的 ZWRT 源码根目录运行 `bash /path/to/F7005TV3-ZWRT/scripts/prepare.sh` 可以复现标准版配置阶段，增强版在该命令前加 `EDITION=full`。脚本会修改该源码树，仅用于一次性构建目录。
 
-首次使用标准版会切换到 MaoFan，保留 Bootstrap 备用。后续保留配置升级会沿用 LuCI 中记录的主题选择。不会写入个人网络、PON 认证、桥接、DHCP 或网关规则。指定网关通过本机 dnsmasq 分发 DHCPv4 选项，纯桥接时应在实际的 DHCP 服务器上配置。iStore 随镜像安装，在线目录和软件下载仍要求光猫本机能联网。
+首次使用任一版本会切换到 MaoFan，保留 Bootstrap 备用。后续保留配置升级会沿用 LuCI 中记录的主题选择。不会写入个人网络、PON 认证、桥接、DHCP 或网关规则。指定网关通过本机 dnsmasq 分发 DHCPv4 选项，纯桥接时应在实际的 DHCP 服务器上配置。iStore 随镜像安装，在线目录和软件下载仍要求光猫本机能联网。
 
 ## 升级前检查
 
-构建保留 ZWRT 的启动参数并为正式内核显式追加已知布局的 UBI 根设备参数。上游内核配置或分区变化时需重新审核。脚本检查固件内的 FIT、设备树、启动参数、SquashFS、机型元数据及必选包。通过这些检查不代表已通过真机启动和业务测试。
+两版保留上游 `CONFIG_CMDLINE`，不注入 `root=` 或 `ubi.block=`。F7005TV3 设备树声明 `linux,ubi`，正式镜像无 initrd，[265 补丁](https://github.com/fxfall/ZWRT/blob/d8a351989e376e74d902a79430b51c3d828ba9c9/target/linux/zte/patches-7.3/265-mtd-ubi-auto-rootfs-ubiblock.patch) 会尝试为非 UBIFS 的 `rootfs` 卷创建 ubiblock，在尚未选择根设备时设置 ROOT_DEV。
+
+配置阶段锁定补丁摘要并检查内建 UBI、UBI Block 和 SquashFS 支持。打包后核对 FIT 中的上游命令行和补丁特征。补丁变化会中止构建，不自动回退到手写参数。上游内核配置或分区变化时需重新审核。脚本检查固件内的 FIT、设备树、启动参数、SquashFS、机型元数据及必选包。通过这些检查不代表已通过真机启动和业务测试。
 
 1. 单独备份 LuCI 配置及应用数据，检查 `sysupgrade -l` 中的 PON、网络、IPTV、网关和主题配置。备份留在本地。
 2. 核对下载包校验和、机型和分区。只将 `*-zte_f7005tv3-squashfs-sysupgrade.bin` 用于 LuCI 升级，检查不通过时停止，不强刷。不要再用旧版二进制修补脚本重打包。
@@ -26,3 +36,4 @@
 - [ZWRT](https://github.com/fxfall/ZWRT) 提供板级配置、内核和 ZTE 插件。
 - [ZWRT-AutoBuild](https://github.com/XL89757/ZWRT-AutoBuild) 提供清单与构建校验思路，[MaoWrt](https://github.com/huladabang/MaoWrt) 提供应用组合和主题设置参考。
 - [MaoFan](https://github.com/huladabang/luci-theme-maofan)、[指定网关](https://github.com/huladabang/luci-app-device-gateway)、[iStore](https://github.com/istoreos/istore) 按各自上游源码构建。
+- Full 使用 [OpenClash ARM64 核心](https://github.com/vernesong/OpenClash/tree/cd9d3c8d8f310c05481ffcf52750390025418c5d/master/meta)、[XUPnPD 管理页](https://github.com/Kuron88/luci-app-xupnpd) 和[夸克 WebDAV](https://github.com/huladabang/openlist-quark-lite)。
