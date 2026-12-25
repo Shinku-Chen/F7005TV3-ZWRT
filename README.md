@@ -60,3 +60,12 @@
 | USB 轻 NAS | — | — | — | — | 仅 USB 机型 |
 
 [插件明细与对比依据](docs/comparison.md) · [设备与分区](docs/device.md) · [插件与 IPTV 配置记录](docs/plugins.md) · [构建配置](configs/)
+
+## 引用仓库
+
+- **固件上游**　[ZWRT](https://github.com/fxfall/ZWRT) 提供 F7005TV3 板级支持、内核和中兴光猫插件。
+- **构建与对比参考**　[ZWRT-AutoBuild](https://github.com/XL89757/ZWRT-AutoBuild)（构建与校验）、[MaoWrt](https://github.com/huladabang/MaoWrt)（插件组合与主题）、[PonWrt](https://github.com/pbs05/ponwrt)（功能对比）。
+- **两版共用插件**　[MaoFan 主题](https://github.com/huladabang/luci-theme-maofan)、[iStore](https://github.com/istoreos/istore)、[指定网关](https://github.com/huladabang/luci-app-device-gateway)。
+- **Full 扩展**　[OpenClash](https://github.com/vernesong/OpenClash)（含 Mihomo 内核）、[XUPnPD 管理页](https://github.com/Kuron88/luci-app-xupnpd)。
+- **刷机工具**　[zteOnu](https://github.com/Septrum101/zteOnu) 用于免拆机流程中的原厂 Telnet 准备。
+- **GitHub Actions**　[free-disk-space](https://github.com/lumbroso-commons/free-disk-space)、[actions/checkout](https://github.com/actions/checkout)、[actions/upload-artifact](https://github.com/actions/upload-artifact)。
