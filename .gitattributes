@@ -1,0 +1,3 @@
+configs/* text eol=lf
+files/** text eol=lf
+scripts/*.sh text eol=lf

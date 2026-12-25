@@ -6,7 +6,11 @@ on:
       ref:
         description: "ZWRT 分支 / 标签 / commit"
         required: false
-        default: next
+        default: d8a351989e376e74d902a79430b51c3d828ba9c9
+      check_only:
+        description: "仅验证插件和构建配置，不编译固件"
+        type: boolean
+        default: false
       extra_packages:
         description: "额外启用的包名（空格分隔，对应 CONFIG_PACKAGE_<name>=y）"
         required: false
@@ -21,11 +25,12 @@ concurrency:
 
 jobs:
   build:
-    name: Build zte_f7005tv3
-    runs-on: ubuntu-latest
+    name: Build F7005TV3 Standard
+    runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
       - name: Free disk space
+        if: ${{ !inputs.check_only }}
         uses: jlumbroso/free-disk-space@main
         with:
           tool-cache: true
@@ -36,11 +41,17 @@ jobs:
           docker-images: true
           swap-storage: true
 
+      - name: Checkout Standard recipe
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - name: Checkout ZWRT
         uses: actions/checkout@v4
         with:
           repository: fxfall/ZWRT
-          ref: ${{ inputs.ref || 'next' }}
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
           path: ZWRT
           fetch-depth: 1
 
@@ -56,47 +67,43 @@ jobs:
             libyaml-dev libz-dev lld llvm lrzsz mkisofs msmtp nano ninja-build p7zip p7zip-full \
             patch pkgconf python3 python3-pip python3-ply python3-docutils python3-pyelftools \
             qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs unzip \
-            upx-ucl vim wget xmlto xxd zlib1g-dev zstd
+            vim wget xmlto xxd zlib1g-dev zstd
 
-      - name: Configure feeds and .config
+      - name: Prepare Standard and check package selection
+        working-directory: ZWRT
         env:
           EXTRA_PACKAGES: ${{ inputs.extra_packages }}
         run: |
-          cd ZWRT
-          ./scripts/feeds update -a
-          ./scripts/feeds install -a
-          cat > .config <<'EOF'
-          CONFIG_TARGET_zte=y
-          CONFIG_TARGET_zte_zx279133=y
-          CONFIG_TARGET_zte_zx279133_DEVICE_zte_f7005tv3=y
-          EOF
-          for p in $EXTRA_PACKAGES; do
-            echo "CONFIG_PACKAGE_${p}=y" >> .config
-          done
-          make defconfig
-          grep -q 'CONFIG_TARGET_zte_zx279133_DEVICE_zte_f7005tv3=y' .config || { echo 'F7005TV3 target not selected'; exit 1; }
+          bash ../scripts/prepare.sh
+          mkdir ../out
+          cp shinku-packages.txt ../configs/packages.extra.conf ../out/
+          ./scripts/diffconfig.sh > ../out/diffconfig
+          git rev-parse HEAD > ../out/zwrt-commit.txt
+          git -C .. rev-parse HEAD > ../out/recipe-commit.txt
 
-      - name: Download source tarballs
+      - name: Download and compile
+        if: ${{ !inputs.check_only }}
+        working-directory: ZWRT
         run: |
-          cd ZWRT
           make download -j"$(nproc)" || make download -j1 V=s
+          make -j"$(nproc)" > ../build.log 2>&1 || {
+            tail -n 200 ../build.log
+            make -j1 V=s
+          }
 
-      - name: Build firmware
+      - name: Validate LuCI sysupgrade and Standard manifest
+        if: ${{ !inputs.check_only }}
         run: |
-          cd ZWRT
-          make -j"$(nproc)" > ../build.log 2>&1 || { tail -n 200 ../build.log; exit 1; }
-
-      - name: Collect artifacts
-        run: |
-          mkdir -p out
-          cp -r ZWRT/bin/targets/zte/zx279133/* out/ 2>/dev/null || true
-          if [ -z "$(ls -A out)" ]; then echo 'no artifacts produced'; exit 1; fi
+          target=ZWRT/bin/targets/zte/zx279133
+          cp "$target"/*-zte_f7005tv3-squashfs-sysupgrade.bin "$target"/*-zte_f7005tv3.manifest out/
+          ZWRT/staging_dir/host/bin/fwtool -i out/metadata.json out/*-sysupgrade.bin
+          python3 scripts/verify-firmware.py out
           (cd out && sha256sum * > SHA256SUMS.txt)
-          ls -la out
 
-      - name: Upload artifacts
+      - name: Upload verified artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: zwrt-zte_f7005tv3-${{ github.run_number }}
+          name: f7005tv3-standard-${{ inputs.check_only && 'config' || 'firmware' }}-${{ github.run_number }}
           path: out/
+          if-no-files-found: error
           retention-days: 30

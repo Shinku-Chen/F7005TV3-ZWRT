@@ -1,0 +1,10 @@
+#!/bin/sh
+# Preserve the user's theme on subsequent sysupgrades.
+[ "$(uci -q get luci.main.shinku_initialized)" = 1 ] && exit 0
+[ -d /www/luci-static/maofan ] || exit 1
+uci -q batch <<'EOF' || exit 1
+set luci.themes.Maofan='/luci-static/maofan'
+set luci.main.mediaurlbase='/luci-static/maofan'
+set luci.main.shinku_initialized='1'
+commit luci
+EOF

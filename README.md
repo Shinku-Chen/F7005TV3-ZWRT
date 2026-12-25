@@ -42,13 +42,11 @@ gh release download -R Shinku-Chen/F7005TV3-ZWRT firmware-patched-20261209
 > 修改版固件改动说明、完整不拆机流程与注意事项见 `docs/no-ttl-flashing.md`。
 > 原厂闪存备份与原厂环境变量（`env0.bin` 等）含设备唯一身份信息，未上传到 GitHub，请本地妥善保存；请勿套用他人的 env 文件，按指南从自己的备份生成。
 
-## 自动构建
+## 自动构建标准版
 
-GitHub Actions → **Build ZWRT F7005TV3 firmware** → Run workflow：
+在 Actions → **Build ZWRT F7005TV3 firmware** 中选择包含本配置的分支并运行。默认构建面向已使用本仓库分区布局的 F7005TV3 的 LuCI 升级包。勾选 `check_only` 可单独检查配置，`extra_packages` 可追加空格分隔的包名。
 
-- 可填 ZWRT 分支 / 标签（默认 `next`）与额外 `CONFIG_PACKAGE_<name>` 包名（空格分隔）
-- 产物上传为 Actions artifact（保留 30 天）
-- 公开仓库的 Actions 分钟数不限；OpenWrt 全量编译较慢
+标准版内置 MaoFan 仪表盘、指定网关、iStore、IPTV、PON、SQM、流量统计、网页终端和文件管理器。详见[标准版构建与升级说明](docs/standard.md)。产物仅保存为 Actions artifact，保留 30 天。
 
 ## 相关链接
 
