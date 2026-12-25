@@ -7,6 +7,11 @@ on:
         description: "ZWRT 分支 / 标签 / commit"
         required: false
         default: d8a351989e376e74d902a79430b51c3d828ba9c9
+      edition:
+        description: "版本（both 分别构建两个版本）"
+        type: choice
+        options: [standard, full, both]
+        default: standard
       check_only:
         description: "仅验证插件和构建配置，不编译固件"
         type: boolean
@@ -20,12 +25,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: zwrt-f7005tv3-build
+  group: zwrt-${{ github.ref }}-${{ inputs.edition }}-${{ inputs.check_only }}
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Build F7005TV3 Standard
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: ${{ fromJSON(inputs.edition == 'both' && '["standard","full"]' || inputs.edition == 'full' && '["full"]' || '["standard"]') }}
+    name: Build F7005TV3 ${{ matrix.edition }}
+    env:
+      EDITION: ${{ matrix.edition }}
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
@@ -41,7 +52,7 @@ jobs:
           docker-images: true
           swap-storage: true
 
-      - name: Checkout Standard recipe
+      - name: Checkout firmware recipe
         uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -56,6 +67,7 @@ jobs:
           fetch-depth: 1
 
       - name: Install build dependencies
+        if: ${{ !inputs.check_only }}
         run: |
           sudo apt-get update -y
           sudo apt-get install -y \
@@ -69,14 +81,16 @@ jobs:
             qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs unzip \
             vim wget xmlto xxd zlib1g-dev zstd
 
-      - name: Prepare Standard and check package selection
+      - name: Prepare firmware and check package selection
         working-directory: ZWRT
         env:
           EXTRA_PACKAGES: ${{ inputs.extra_packages }}
         run: |
           bash ../scripts/prepare.sh
           mkdir ../out
-          cp shinku-packages.txt ../configs/packages.extra.conf ../out/
+          cp shinku-packages.txt shinku-sources.txt upstream-cmdline.txt ../out/
+          echo "$EDITION" > ../out/edition.txt
+          if [[ "$EDITION" == full ]]; then cp mihomo.sha256 ../out/; fi
           ./scripts/diffconfig.sh > ../out/diffconfig
           git rev-parse HEAD > ../out/zwrt-commit.txt
           git -C .. rev-parse HEAD > ../out/recipe-commit.txt
@@ -91,19 +105,25 @@ jobs:
             make -j1 V=s
           }
 
-      - name: Validate LuCI sysupgrade and Standard manifest
+      - name: Validate LuCI sysupgrade and package manifest
         if: ${{ !inputs.check_only }}
         run: |
           target=ZWRT/bin/targets/zte/zx279133
           cp "$target"/*-zte_f7005tv3-squashfs-sysupgrade.bin "$target"/*-zte_f7005tv3.manifest out/
           ZWRT/staging_dir/host/bin/fwtool -i out/metadata.json out/*-sysupgrade.bin
           python3 scripts/verify-firmware.py out
+          if [[ "$EDITION" == full ]]; then
+            image=(out/*-sysupgrade.bin)
+            tar -xOf "${image[0]}" sysupgrade-zte_f7005tv3/root > "$RUNNER_TEMP/root.squashfs"
+            unsquashfs -cat "$RUNNER_TEMP/root.squashfs" etc/openclash/core/clash_meta > "$RUNNER_TEMP/clash_meta"
+            echo "$(cat out/mihomo.sha256)  $RUNNER_TEMP/clash_meta" | sha256sum -c -
+          fi
           (cd out && sha256sum * > SHA256SUMS.txt)
 
       - name: Upload verified artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: f7005tv3-standard-${{ inputs.check_only && 'config' || 'firmware' }}-${{ github.run_number }}
+          name: f7005tv3-${{ matrix.edition }}-${{ inputs.check_only && 'config' || 'firmware' }}-${{ github.run_number }}
           path: out/
           if-no-files-found: error
           retention-days: 30

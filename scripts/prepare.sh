@@ -4,11 +4,20 @@ set -euo pipefail
 recipe=$(cd "$(dirname "$0")/.." && pwd)
 cfg="$recipe/configs"
 [[ -f scripts/feeds && -d target/linux/zte ]] || { echo "Expected a ZWRT checkout" >&2; exit 1; }
+edition=${EDITION:-standard}
+case "$edition" in
+    standard|full) ;;
+    *) echo "Invalid edition: $edition" >&2; exit 1 ;;
+esac
 mkdir -p package/shinku
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 
 # Import only the package directories. iStore manages its own runtime APK repo.
+cp "$cfg/packages.extra.conf" shinku-sources.txt
+if [[ "$edition" == full ]]; then
+    cat "$cfg/packages.full.conf" >> shinku-sources.txt
+fi
 while IFS='|' read -r repo rev subdir; do
     [[ -z "$repo" || "$repo" == \#* ]] && continue
     [[ "$rev" =~ ^[0-9a-f]{40}$ ]] || exit 1
@@ -22,31 +31,47 @@ while IFS='|' read -r repo rev subdir; do
         mkdir "$dest"
         git -C "$src" archive "$rev" | tar -x -C "$dest"
         test -f "$dest/Makefile"
+    elif [[ -f "$src/$subdir/Makefile" ]]; then
+        cp -a "$src/$subdir" package/shinku/
     else
         for pkg in "$src/$subdir"/*/Makefile; do
             test -f "$pkg"
             cp -a "$(dirname "$pkg")" package/shinku/
         done
     fi
-done < "$cfg/packages.extra.conf"
+done < shinku-sources.txt
+
+if [[ "$edition" == full ]]; then
+    # xupnpd from the packages feed owns this init script.
+    rm package/shinku/luci-app-xupnpd/root/etc/init.d/xupnpd
+    bash "$recipe/scripts/mihomo.sh" "$scratch"
+fi
 
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 
-# This image is for the existing kernel + shared UBI layout only.
+# Leave CONFIG_CMDLINE untouched. Require the reviewed ZTE automatic ROOT_DEV path.
 kernel_cfg=target/linux/zte/zx279133/config-7.3
-grep -qx 'CONFIG_CMDLINE_FORCE=y' "$kernel_cfg"
-grep -Eq '^CONFIG_CMDLINE="[^"]*console=ttyAMA0,[^"]*rootwait[^"]*"$' "$kernel_cfg"
-if grep -Eq '^CONFIG_CMDLINE=".*(root=|ubi\.block=)' "$kernel_cfg"; then
-    echo 'Upstream boot parameters changed. Review root device selection.' >&2
+patch_file=target/linux/zte/patches-7.3/265-mtd-ubi-auto-rootfs-ubiblock.patch
+echo "9607ebc89b3ac4b88d50581766b0e2b39cd877e94797edd744c33fa697b6cb59  $patch_file" | sha256sum -c -
+for key in MTD_UBI MTD_UBI_BLOCK SQUASHFS CMDLINE_FORCE; do
+    grep -Fxq "CONFIG_${key}=y" "$kernel_cfg" || { echo "Review kernel $key" >&2; exit 1; }
+done
+sed -n 's/^CONFIG_CMDLINE="\(.*\)"$/\1/p' "$kernel_cfg" > upstream-cmdline.txt
+if ! grep -q 'rootfstype=squashfs' upstream-cmdline.txt ||
+   grep -Eq '(^| )(root|ubi\.block)=' upstream-cmdline.txt; then
+    echo 'Review upstream root selection before building' >&2
     exit 1
 fi
-sed -i '/^CONFIG_CMDLINE=/s/"$/ root=\/dev\/ubiblock0_0 ubi.block=0,rootfs"/' "$kernel_cfg"
 install -Dm755 "$recipe/files/etc/uci-defaults/99-shinku-defaults" files/etc/uci-defaults/99-shinku-defaults
 
 cp "$cfg/base.config" .config
+if [[ "$edition" == full ]]; then
+    echo '# CONFIG_RUBY_ENABLE_YJIT is not set' >> .config
+fi
 {
     cat "$cfg/plugins.conf" "$cfg/plugins-zte_f7005tv3.conf"
+    if [[ "$edition" == full ]]; then cat "$cfg/plugins-full.conf"; fi
     printf '\n%s\n' "${EXTRA_PACKAGES:-}" | tr '[:space:]' '\n'
 } | sed '/^#/d; /^$/d' | LC_ALL=C sort -u > shinku-packages.txt
 while read -r pkg; do
@@ -64,6 +89,10 @@ while read -r key; do
 done < <(grep '=y$' "$cfg/base.config"; sed 's/^/CONFIG_PACKAGE_/;s/$/=y/' shinku-packages.txt)
 if grep -Eq '^CONFIG_(TARGET_ROOTFS_INITRAMFS|FEED_istore)=y$' .config; then
     echo "Unexpected initramfs or runtime iStore feed" >&2
+    exit 1
+fi
+if [[ "$edition" == full ]] && grep -qx 'CONFIG_RUBY_ENABLE_YJIT=y' .config; then
+    echo 'Unexpected Ruby YJIT dependency' >&2
     exit 1
 fi
 exit "$missing"

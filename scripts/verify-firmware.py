@@ -64,7 +64,7 @@ def check_layout(dtb):
     require(parts["ubi"].get("compatible") == b"linux,ubi\0", "Missing UBI auto-attach")
 
 
-def check_fit(fit):
+def check_fit(fit, cmdline):
     require(0 < len(fit) <= 16 * MIB, "Kernel outside 16 MiB slot")
     tree = parse_fdt(fit)
     config = child(child(tree, "configurations"), "config-1")
@@ -73,7 +73,9 @@ def check_fit(fit):
     images = child(tree, "images")
     check_layout(parse_fdt(payload(images, "fdt-1")))
     raw = gzip.decompress(payload(images, "kernel-1"))
-    require(b"root=/dev/ubiblock0_0 ubi.block=0,rootfs\0" in raw, "Missing explicit UBI boot args")
+    require(cmdline and cmdline + b"\0" in raw, "Kernel cmdline differs from upstream")
+    require(b"ubiblock: device ubiblock%d_%d (%s) set to be root filesystem" in raw and
+            b"UBI error: block: can't add '%s' volume" in raw, "Missing ZTE auto-rootfs code")
 
 
 def main(out):
@@ -89,7 +91,8 @@ def main(out):
             and meta["version"]["target"] == "zte/zx279133", "Wrong sysupgrade metadata")
     with tarfile.open(image) as archive:
         prefix = f"sysupgrade-{BOARD}/"
-        check_fit(archive.extractfile(prefix + "kernel").read())
+        check_fit(archive.extractfile(prefix + "kernel").read(),
+                  (out / "upstream-cmdline.txt").read_bytes().strip())
         root = archive.getmember(prefix + "root")
         require(0 < root.size < 216 * MIB and archive.extractfile(root).read(4) == b"hsqs",
                 "Expected SquashFS inside shared UBI")
