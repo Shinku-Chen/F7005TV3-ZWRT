@@ -1,5 +1,18 @@
 # 设备档案与分区表
 
+## 实测设备
+
+| 项目 | 值 |
+| --- | --- |
+| 型号 | 中兴 ZXHN F7005TV3（电信版 `vid=4`，HW V3.1） |
+| SoC | ZX279133（133s，双核 Cortex-A53 1000 MHz） |
+| 内存 / 闪存 | 512 MiB DDR3 / 256 MiB Winbond SPI-NAND（128 KiB 块） |
+| 光口 | 10G-EPON / XG-PON BOSA（Semtech GN28L97） |
+| 网口 | 1× 2.5G（RTL8221B-VB-CG）+ 3× 1G |
+| 无线 / USB | 无 |
+| 固件 | ImmortalWrt 25.12-SNAPSHOT（ZWRT `next`），Linux 7.3.7 |
+| 分区布局（刷后） | 16 MiB FIT kernel @ 0x01700000 + 216 MiB UBI @ 0x02700000；mtd0~5 原厂分区只读保留 |
+
 ## 原厂 → 刷后分区布局
 
 | MTD | 分区名 | 起始偏移 | 大小 | 刷机处理与作用 |
