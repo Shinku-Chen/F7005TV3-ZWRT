@@ -61,13 +61,14 @@ gh release download -R Shinku-Chen/F7005TV3-ZWRT firmware-zwrt-20261209
 | 网卡诊断 | `ethtool-full`（命令仍为 `ethtool`） | ethtool | ✅ | ✅ | ✅ | — |
 | 日常管理 | 文件管理器、ttyd 网页终端、nlbwmon 流量统计、软件包管理 | 软件包管理 | ✅ | ✅ | 软件包管理 | ✅ |
 | 代理工具 | Full 内置 OpenClash + ARM64 Mihomo 核心；MaoWrt 的 CI 禁止代理插件 | — | — | ✅ | — | — |
-| Tailscale | `tailscale` + 管理页 | — | — | ✅ | — | ✅ |
+| Tailscale | `tailscale` + 管理页（iStore 按需安装） | — | — | — | — | ✅ |
 | UDPXY / XUPnPD | 组播转 HTTP / DLNA | — | — | ✅ | — | — |
-| 夸克 WebDAV | `quark-webdav-lite` | — | — | ✅ | — | ✅ |
+| 夸克 WebDAV | `quark-webdav-lite`（iStore 按需安装） | — | — | — | — | ✅ |
 | 网络诊断 | tcpdump、iperf3、mtr | — | — | ✅ | tcpdump、iperf3 | — |
 | USB 轻 NAS | Samba4、USB 存储与 USB 共享上网 | — | — | — | — | 仅 USB 机型 |
 
-- `standard`（默认）选择 40 个必选包，覆盖桥接 / 光猫的日常使用；`full` 在其上追加 `configs/plugins-full.conf` 中的 11 个包，并关闭 Ruby YJIT 以避免额外 Rust 构建依赖。
+- `standard`（默认）选择 40 个必选包，覆盖桥接 / 光猫的日常使用；`full` 在其上追加 `configs/plugins-full.conf` 中的 8 个包，并关闭 Ruby YJIT 以避免额外 Rust 构建依赖。
+- Tailscale 与夸克 WebDAV 不再随 Full 预装，可在设备上的 iStore 中按需安装（在线目录需本机能联网）。
 - 两版都不写入个人网络、PON 认证、桥接、DHCP 或网关规则；首次初始化默认使用 MaoFan 主题，之后可切换并随配置保留。两版均使用 ZWRT 上游 265 补丁自动选择根设备，保留原始内核命令行。
 - ZWRT 列是上游 fxfall/ZWRT 对 `zte_f7005tv3` 的默认编译（`zx279133/target.mk` 默认包 + `pon-onus.mk` 的 `ZTE_ONU_COMMON_PACKAGES`，不额外加包）；其 IPTV、行为审计等插件只在仓库中提供，默认未选。PonWrt 取 `configs/an7581.config` + `configs/release.config`；MaoWrt 取 `configs/common.config` + `configs/usb-lite.config` + 平台配置。`✅` 表示默认包含，`—` 表示默认未包含。
 - 平台不同，不能互刷：PonWrt 仅适配 Airoha AN7581 / AN7583 的烽火、Gemtek、Nokia 等光猫；MaoWrt 适配 MT7981 / MT7986 / MT7987 / MT7988 与 IPQ6000 / IPQ6010 / IPQ9570 等 Wi-Fi 6/7 路由器。
