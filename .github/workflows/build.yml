@@ -100,7 +100,16 @@ jobs:
         working-directory: ZWRT
         run: |
           make download -j"$(nproc)" || make download -j1 V=s
-          make -j"$(nproc)" > ../build.log 2>&1 || {
+          (
+            while sleep 60; do
+              [ -f ../build.log ] || continue
+              printf '[build %s] lines=%s last: %s\n' "$(date -u +%H:%M:%SZ)" "$(wc -l < ../build.log)" "$(tail -n 1 ../build.log | tr -d '\r' | cut -c1-160)"
+            done
+          ) &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
+          set -o pipefail
+          make -j"$(nproc)" 2>&1 | tee ../build.log || {
             tail -n 200 ../build.log
             make -j1 V=s
           }
