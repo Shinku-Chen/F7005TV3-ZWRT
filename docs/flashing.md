@@ -2,6 +2,8 @@
 
 本文整理自实机拆机与实网测试（实测样本：`HW V3.1`、`vid=4`、原厂固件 `V4.3.0P1T1`、U-Boot `V4.3.0P1N16`）。
 
+> 不拆机的 telnet + 修改版固件实测流程见 `docs/no-ttl-flashing.md`；两条路线任选其一，不要混用分区号。
+
 - **Target Profile**：`zte_f7005tv3`
 - **硬件规格**：`ZX279133`（`133s` 安全启动，双核 Cortex-A53 1000 MHz）、`512 MiB` DDR3、`256 MiB` Winbond SPI-NAND（128 KiB 块）、`GN28L97` 光口（I2C1，`bob_GN28L96_{epon,gpon}.bin`）、1× 2.5G（`RTL8221B-VB-CG` @ MDIO0 PHY1，`0x001c:0xc849`）+ 3× 1G（无 USB、无 Wi-Fi）
 - **引导方案**：**`SecBoot nand-ubi`**（`16 MiB kernel @ 0x01700000` 裸 FIT `config-1` + `216 MiB ubi @ 0x02700000` 动态 UBI），通过 U-Boot 明文环境变量修改 `mtdparts` 与 `bootcmd` 绕过 `zxboot` 验签，实测冷重启正常，已在电信 10G-EPON 线路下开启 `D-13 v2` 硬件桥接卸载跑通实网。
