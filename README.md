@@ -1,8 +1,8 @@
 # F7005TV3-ZWRT
 
-中兴 **ZXHN F7005TV3**（中国电信无 Wi-Fi 万兆光猫）的刷机指南、脚本与 ZWRT 固件自动构建仓库（设备备份保存在私有仓库 `F7005TV3-ZWRT-backup`）。
+中兴 **ZXHN F7005TV3**（中国电信无 Wi-Fi 万兆光猫）的刷机指南、脚本与 ZWRT 固件自动构建仓库。
 
-> 本仓库为**公开仓库**，只包含刷机指南、脚本与自动构建配置。原厂分区备份（含设备唯一的 SN / MAC / LOID / 光校准数据）保存在私有仓库 [`Shinku-Chen/F7005TV3-ZWRT-backup`](https://github.com/Shinku-Chen/F7005TV3-ZWRT-backup) 的 Release 附件中。
+> 本仓库为公开仓库，只包含刷机指南、脚本、固件与自动构建配置。原厂分区备份（mtd0 / mtd0_b / env 等，含设备唯一的 SN / MAC / LOID / 光校准数据）不放入仓库，由本人本地保存。
 
 ## 设备档案
 
@@ -28,27 +28,23 @@
 
 ## Releases
 
-- irmware-zwrt-20261209（本仓库）— 2026-12-09 构建的 initramfs / sysupgrade 固件与校验和
-- 原厂闪存备份（mtd0 / mtd0_b / env0 / env_stage1 / env_stage2）→ 私有仓库 [F7005TV3-ZWRT-backup](https://github.com/Shinku-Chen/F7005TV3-ZWRT-backup) 的 ackup-stock-20261209 Release
+- `firmware-zwrt-20261209` — 2026-12-09 构建的 initramfs / sysupgrade 固件与校验和
 
-下载固件（公开）：
+下载固件：
 
-`ash
+```bash
 gh release download -R Shinku-Chen/F7005TV3-ZWRT firmware-zwrt-20261209
-`
+```
 
-下载备份（需私有仓库权限）：
+> 原厂闪存备份含设备唯一身份信息，未上传到 GitHub，请本地妥善保存。
 
-`ash
-gh release download -R Shinku-Chen/F7005TV3-ZWRT-backup backup-stock-20261209
-`
 ## 自动构建
 
 GitHub Actions → **Build ZWRT F7005TV3 firmware** → Run workflow：
 
 - 可填 ZWRT 分支 / 标签（默认 `next`）与额外 `CONFIG_PACKAGE_<name>` 包名（空格分隔）
 - 产物上传为 Actions artifact（保留 30 天）
-- 私有仓库免费 Actions 额度为 2000 分钟 / 月，OpenWrt 全量编译较慢，注意额度
+- 公开仓库的 Actions 分钟数不限；OpenWrt 全量编译较慢
 
 ## 相关链接
 

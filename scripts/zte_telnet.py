@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """ZTE F7005TV3 原厂 telnet 批量命令小工具：python zte_telnet.py "cmd1" "cmd2" ..."""
+import os
 import socket
 import sys
 import time
 
-HOST = "192.168.1.1"
+HOST = os.environ.get("ZTE_HOST", "192.168.1.1")
 PORT = 23
-USER = "root"
-PASS = "Zte521"
+USER = os.environ.get("ZTE_USER", "root")
+PASS = os.environ.get("ZTE_PASS", "Zte521")
 IAC, DONT, DO, WONT, WILL, SB, SE = 255, 254, 253, 252, 251, 250, 240
 
 
