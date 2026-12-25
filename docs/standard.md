@@ -12,7 +12,7 @@
 
 ## 构建
 
-在 GitHub Actions 中手动运行 Build ZWRT F7005TV3 firmware。默认锁定已核对的 ZWRT 提交，升级上游时可指定其他提交、标签或分支。先用 `check_only` 验证依赖选择，取消勾选后执行完整编译。两种模式都会记录源码版本、插件清单和配置差异。只有完整编译通过检查才会上传升级包、manifest、metadata.json 和 SHA256SUMS.txt。不会自动发布 Release。
+在 GitHub Actions 中手动运行 Build ZWRT F7005TV3 firmware（仅支持 `workflow_dispatch`，不会随 push 或定时自动构建；等上游 ZWRT 更新后再手动触发）。默认锁定已核对的 ZWRT 提交，升级上游时可指定其他提交、标签或分支。先用 `check_only` 验证依赖选择，取消勾选后执行完整编译。两种模式都会记录源码版本、插件清单和配置差异。只有完整编译通过检查才会上传升级包、manifest、metadata.json 和 SHA256SUMS.txt。不会自动发布 Release。
 
 - `configs/base.config` 选择机型、APK、SquashFS 和简体中文。
 - `configs/plugins.conf` 选择通用软件，`configs/plugins-zte_f7005tv3.conf` 保留光猫驱动、PON、IPTV、SQM 和审计。每行一个必选包名。临时增选可用 `extra_packages`。

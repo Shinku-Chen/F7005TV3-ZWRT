@@ -74,9 +74,11 @@ gh release download -R Shinku-Chen/F7005TV3-ZWRT firmware-zwrt-20261209
 - 平台不同，不能互刷：PonWrt 仅适配 Airoha AN7581 / AN7583 的烽火、Gemtek、Nokia 等光猫；MaoWrt 适配 MT7981 / MT7986 / MT7987 / MT7988 与 IPQ6000 / IPQ6010 / IPQ9570 等 Wi-Fi 6/7 路由器。
 - 产物仅用于已有兼容布局的 LuCI 升级，保留 30 天。首次使用前请阅读[构建与升级说明](docs/standard.md)，旧版修改启动参数的流程不适用于这两个版本。
 
-### 自动构建
+### 手动构建
 
-在 [GitHub Actions](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/workflows/build.yml) 选择 **Build ZWRT F7005TV3 firmware** → Run workflow。`edition` 可选 `standard`、`full` 或 `both`（并行构建两版）；可用 `check_only` 只验证包配置，用 `extra_packages` 追加空格分隔的包名。完整编译会通过 `tee` 实时输出构建日志，并每 60 秒打印一次 `build.log` 行数和最后一行进度。
+在 [GitHub Actions](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/workflows/build.yml) 选择 **Build ZWRT F7005TV3 firmware** → **Run workflow** 手动触发。工作流只有 `workflow_dispatch`，不会随 push 或定时自动构建；等上游 ZWRT 更新后再改 `ref`（默认锁定已核对的提交）并手动运行。
+
+`edition` 可选 `standard`、`full` 或 `both`（并行构建两版）；可用 `check_only` 只验证包配置，用 `extra_packages` 追加空格分隔的包名。完整编译会通过 `tee` 实时输出构建日志，并每 60 秒打印一次 `build.log` 行数和最后一行进度。
 
 ## 相关链接
 
