@@ -41,17 +41,36 @@ gh release download -R Shinku-Chen/F7005TV3-ZWRT firmware-zwrt-20261209
 > 修改版固件改动说明、完整不拆机流程与注意事项见 `docs/no-ttl-flashing.md`。
 > 原厂闪存备份与原厂环境变量（`env0.bin` 等）含设备唯一身份信息，未上传到 GitHub，请本地妥善保存；请勿套用他人的 env 文件，按指南从自己的备份生成。
 
-## 自动构建 Standard / Full
+## 固件功能与版本区别
 
-在 [GitHub Actions](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/workflows/build.yml) 选择 **Build ZWRT F7005TV3 firmware** → Run workflow。选择 `edition`，可用 `check_only` 单独验证包配置，用 `extra_packages` 追加空格分隔的包名。
+`standard` 与 `full` 使用同一份 ZWRT / ImmortalWrt 25.12-SNAPSHOT 固件（Linux 7.3.7），都保留 ZX279133 的 NPU 硬件加速、PON、IPTV 与中文 LuCI；区别在预装扩展：
 
-| 选项 | 产物 |
-| --- | --- |
-| `standard`（默认） | MaoFan（默认）、Argon、UPnP（默认关闭）、ethtool-full、指定网关、iStore、IPTV、PON、SQM、流量统计、网页终端和文件管理器 |
-| `full` | Standard 全部组件，另含 OpenClash 与 ARM64 Mihomo、Tailscale 管理页、UDPXY、XUPnPD、夸克 WebDAV、tcpdump、iperf3 和 mtr |
-| `both` | 两个独立的构建任务，分别上传产物 |
+| 功能 | 说明 | standard | full |
+| --- | --- | :---: | :---: |
+| PON 管理 | `luci-app-zte-pon`、`zte-pon-tools`：原生 PON 状态与配置 | ✅ | ✅ |
+| NPU 硬件加速 | `kmod-zte-npu-pon`、`kmod-zte-direct-ge`：ZX279133 NPU 转发加速 | ✅ | ✅ |
+| IPTV 组播 | `luci-app-zte-iptv`、`zte-iptv-omcproxy`、`zte-iptv-msd`：专网桥接 / IGMP 代理 / 组播转单播 | ✅ | ✅ |
+| 硬件 SQM | `luci-app-zte-sqm`：NPU 硬件队列限速与 QoS | ✅ | ✅ |
+| 行为审计 | `luci-app-zte-audit`：NPU 协同的 L7 行为审计 | ✅ | ✅ |
+| 主题 | MaoFan（默认）、Argon、Design、Bootstrap | ✅ | ✅ |
+| 指定网关 | `luci-app-device-gateway`：通过本机 dnsmasq 下发 DHCPv4 网关选项 | ✅ | ✅ |
+| iStore | `luci-app-store` 及 taskd 运行时（在线目录需光猫本机能联网） | ✅ | ✅ |
+| UPnP | `luci-app-upnp` + miniupnpd，默认关闭 | ✅ | ✅ |
+| 网卡诊断 | `ethtool-full`（命令仍为 `ethtool`） | ✅ | ✅ |
+| 日常管理 | 文件管理器、ttyd 网页终端、nlbwmon 流量统计、软件包管理 | ✅ | ✅ |
+| OpenClash | `luci-app-openclash`，内置 ARM64 Mihomo 核心 | — | ✅ |
+| Tailscale | `tailscale` + `luci-app-tailscale-community` | — | ✅ |
+| UDPXY / XUPnPD | `udpxy`、`xupnpd` 及 LuCI 页：组播转 HTTP / DLNA | — | ✅ |
+| 夸克 WebDAV | `quark-webdav-lite` | — | ✅ |
+| 网络诊断 | `tcpdump`、`iperf3`、`mtr` | — | ✅ |
 
-两个版本均使用 ZWRT 上游 265 补丁自动选择根设备，保留原始内核命令行。产物仅用于已有兼容布局的 LuCI 升级，保留 30 天。首次使用前请阅读[构建与升级说明](docs/standard.md)，旧版修改启动参数的流程不适用于这两个版本。
+- `standard`（默认）选择 40 个必选包，覆盖桥接 / 光猫的日常使用；`full` 在其上追加 `configs/plugins-full.conf` 中的 11 个包，并关闭 Ruby YJIT 以避免额外 Rust 构建依赖。
+- 两版都不写入个人网络、PON 认证、桥接、DHCP 或网关规则；首次初始化默认使用 MaoFan 主题，之后可切换并随配置保留。
+- 两版均使用 ZWRT 上游 265 补丁自动选择根设备，保留原始内核命令行。产物仅用于已有兼容布局的 LuCI 升级，保留 30 天。首次使用前请阅读[构建与升级说明](docs/standard.md)，旧版修改启动参数的流程不适用于这两个版本。
+
+### 自动构建
+
+在 [GitHub Actions](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/workflows/build.yml) 选择 **Build ZWRT F7005TV3 firmware** → Run workflow。`edition` 可选 `standard`、`full` 或 `both`（并行构建两版）；可用 `check_only` 只验证包配置，用 `extra_packages` 追加空格分隔的包名。完整编译会通过 `tee` 实时输出构建日志，并每 60 秒打印一次 `build.log` 行数和最后一行进度。
 
 ## 相关链接
 
