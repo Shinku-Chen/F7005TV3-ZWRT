@@ -1,0 +1,10 @@
+# 设备原始备份与二进制产物（存于私有 Release，不进 git）
+mtd*.bin
+env*.bin
+*.itb
+*.fit
+*_patched.bin
+*.exe
+out/
+*.tar.gz
+*.log
