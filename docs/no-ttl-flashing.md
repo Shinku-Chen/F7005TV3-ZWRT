@@ -23,7 +23,7 @@
 | `kernel_patched.fit` | 7,484,996 | `6181b97ba25c7278d93414e8c78cd012193d0dcbdaaf866300c2bc15f87ebb45` | `3b2c34f51e62f9d8c17f87a4554bad80` |
 | `sysupgrade_patched.bin` | 15,984,640 | `39a926375039a343b5d86efae3949f5251ec57cf8f258835ae53df585dd5dfc7` | `009b3561f615ed95cae6b084342224ba` |
 
-官方原版固件仍从 `firmware-zwrt-20261209` Release 获取；上述三个修改版文件位于单独的预发布 `firmware-patched-20261209`，不要混用。
+官方原版固件与上述三个修改版文件都在 `firmware-zwrt-20261209` Release 中；修改版文件名带 `initramfs2_` 或 `_patched`，不要与原版混用。
 
 ### 不在仓库中的文件
 

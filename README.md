@@ -28,8 +28,8 @@
 
 ## Releases
 
-- `firmware-zwrt-20261209` — 2026-12-09 构建的 initramfs / sysupgrade 固件与校验和
-- `firmware-patched-20261209` — 历史实测修改版，Release 已撤下，仅保留标签和校验记录
+- `firmware-zwrt-20261209` — 2026-12-09 构建的原版 initramfs / sysupgrade 固件与校验和，另含不拆机路线的修改版：`initramfs2_16m.bin`、`kernel_patched.fit`、`sysupgrade_patched.bin` 及 `patched.sha256`
+- `firmware-patched-20261209` — 历史标签；修改版已并入 `firmware-zwrt-20261209`
 
 下载固件：
 
