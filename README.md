@@ -43,30 +43,32 @@ gh release download -R Shinku-Chen/F7005TV3-ZWRT firmware-zwrt-20261209
 
 ## 固件功能与版本区别
 
-`standard` 与 `full` 使用同一份 ZWRT / ImmortalWrt 25.12-SNAPSHOT 固件（Linux 7.3.7），都保留 ZX279133 的 NPU 硬件加速、PON、IPTV 与中文 LuCI；区别在预装扩展：
+`standard` 与 `full` 使用同一份 ZWRT / ImmortalWrt 25.12-SNAPSHOT 固件（Linux 7.3.7），都保留 ZX279133 的 NPU 硬件加速、PON、IPTV 与中文 LuCI；区别在预装扩展。下表同时对照 [PonWrt](https://github.com/pbs05/ponwrt) 与 [MaoWrt](https://github.com/huladabang/MaoWrt) 的默认 / 发布配置（不同硬件平台，仅作功能参考，不能与 F7005TV3 互刷）。
 
-| 功能 | 说明 | standard | full |
-| --- | --- | :---: | :---: |
-| PON 管理 | `luci-app-zte-pon`、`zte-pon-tools`：原生 PON 状态与配置 | ✅ | ✅ |
-| NPU 硬件加速 | `kmod-zte-npu-pon`、`kmod-zte-direct-ge`：ZX279133 NPU 转发加速 | ✅ | ✅ |
-| IPTV 组播 | `luci-app-zte-iptv`、`zte-iptv-omcproxy`、`zte-iptv-msd`：专网桥接 / IGMP 代理 / 组播转单播 | ✅ | ✅ |
-| 硬件 SQM | `luci-app-zte-sqm`：NPU 硬件队列限速与 QoS | ✅ | ✅ |
-| 行为审计 | `luci-app-zte-audit`：NPU 协同的 L7 行为审计 | ✅ | ✅ |
-| 主题 | MaoFan（默认）、Argon、Design、Bootstrap | ✅ | ✅ |
-| 指定网关 | `luci-app-device-gateway`：通过本机 dnsmasq 下发 DHCPv4 网关选项 | ✅ | ✅ |
-| iStore | `luci-app-store` 及 taskd 运行时（在线目录需光猫本机能联网） | ✅ | ✅ |
-| UPnP | `luci-app-upnp` + miniupnpd，默认关闭 | ✅ | ✅ |
-| 网卡诊断 | `ethtool-full`（命令仍为 `ethtool`） | ✅ | ✅ |
-| 日常管理 | 文件管理器、ttyd 网页终端、nlbwmon 流量统计、软件包管理 | ✅ | ✅ |
-| OpenClash | `luci-app-openclash`，内置 ARM64 Mihomo 核心 | — | ✅ |
-| Tailscale | `tailscale` + `luci-app-tailscale-community` | — | ✅ |
-| UDPXY / XUPnPD | `udpxy`、`xupnpd` 及 LuCI 页：组播转 HTTP / DLNA | — | ✅ |
-| 夸克 WebDAV | `quark-webdav-lite` | — | ✅ |
-| 网络诊断 | `tcpdump`、`iperf3`、`mtr` | — | ✅ |
+| 功能 | 说明 | standard | full | PonWrt | MaoWrt |
+| --- | --- | :---: | :---: | :---: | :---: |
+| PON 管理 | `luci-app-zte-pon`、`zte-pon-tools`（PonWrt 为 Airoha PON 工具） | ✅ | ✅ | ✅ | — |
+| 硬件加速 | ZX279133 NPU（PonWrt 为 Airoha NPU；MaoWrt 为平台 HNAT / WED / NSS / PPE） | ✅ | ✅ | ✅ | ✅ |
+| IPTV 组播 | `luci-app-zte-iptv`、`zte-iptv-omcproxy`、`zte-iptv-msd`：专网桥接 / IGMP 代理 / 组播转单播 | ✅ | ✅ | — | — |
+| 硬件 SQM | `luci-app-zte-sqm`：NPU 硬件队列限速（PonWrt 仅有 CAKE 队列调度） | ✅ | ✅ | CAKE | — |
+| 行为审计 | `luci-app-zte-audit`：NPU 协同的 L7 行为审计 | ✅ | ✅ | — | — |
+| 主题 | MaoFan（默认）、Argon、Design、Bootstrap | ✅ | ✅ | Argon、Bootstrap | MaoFan |
+| 指定网关 | `luci-app-device-gateway`：通过本机 dnsmasq 下发 DHCPv4 网关选项 | ✅ | ✅ | — | ✅ |
+| iStore | `luci-app-store` 及 taskd 运行时（在线目录需本机能联网） | ✅ | ✅ | — | ✅ |
+| UPnP | `luci-app-upnp` + miniupnpd，默认关闭 | ✅ | ✅ | ✅ | ✅ |
+| 网卡诊断 | `ethtool-full`（命令仍为 `ethtool`） | ✅ | ✅ | ✅ | — |
+| 日常管理 | 文件管理器、ttyd 网页终端、nlbwmon 流量统计、软件包管理 | ✅ | ✅ | 软件包管理 | ✅ |
+| 代理工具 | Full 内置 OpenClash + ARM64 Mihomo 核心；MaoWrt 的 CI 禁止代理插件 | — | ✅ | — | — |
+| Tailscale | `tailscale` + 管理页 | — | ✅ | — | ✅ |
+| UDPXY / XUPnPD | 组播转 HTTP / DLNA | — | ✅ | — | — |
+| 夸克 WebDAV | `quark-webdav-lite` | — | ✅ | — | ✅ |
+| 网络诊断 | tcpdump、iperf3、mtr | — | ✅ | tcpdump、iperf3 | — |
+| USB 轻 NAS | Samba4、USB 存储与 USB 共享上网 | — | — | — | 仅 USB 机型 |
 
 - `standard`（默认）选择 40 个必选包，覆盖桥接 / 光猫的日常使用；`full` 在其上追加 `configs/plugins-full.conf` 中的 11 个包，并关闭 Ruby YJIT 以避免额外 Rust 构建依赖。
-- 两版都不写入个人网络、PON 认证、桥接、DHCP 或网关规则；首次初始化默认使用 MaoFan 主题，之后可切换并随配置保留。
-- 两版均使用 ZWRT 上游 265 补丁自动选择根设备，保留原始内核命令行。产物仅用于已有兼容布局的 LuCI 升级，保留 30 天。首次使用前请阅读[构建与升级说明](docs/standard.md)，旧版修改启动参数的流程不适用于这两个版本。
+- 两版都不写入个人网络、PON 认证、桥接、DHCP 或网关规则；首次初始化默认使用 MaoFan 主题，之后可切换并随配置保留。两版均使用 ZWRT 上游 265 补丁自动选择根设备，保留原始内核命令行。
+- 对照列依据各自仓库的默认 / 发布配置（PonWrt：`configs/an7581.config` + `configs/release.config`；MaoWrt：`configs/common.config` + `configs/usb-lite.config` + 平台配置），`✅` 表示默认包含。PonWrt 仅适配 Airoha AN7581 / AN7583 的烽火、Gemtek、Nokia 等光猫；MaoWrt 适配 MT7981 / MT7986 / MT7987 / MT7988 与 IPQ6000 / IPQ6010 / IPQ9570 等 Wi-Fi 6/7 路由器。
+- 产物仅用于已有兼容布局的 LuCI 升级，保留 30 天。首次使用前请阅读[构建与升级说明](docs/standard.md)，旧版修改启动参数的流程不适用于这两个版本。
 
 ### 自动构建
 
@@ -75,5 +77,7 @@ gh release download -R Shinku-Chen/F7005TV3-ZWRT firmware-zwrt-20261209
 ## 相关链接
 
 - ZWRT: https://github.com/fxfall/ZWRT
+- PonWrt: https://github.com/pbs05/ponwrt
+- MaoWrt: https://github.com/huladabang/MaoWrt
 - MaoFan 主题: https://github.com/huladabang/luci-theme-maofan
 - zteOnu（原厂开启 telnet 工具）: https://github.com/Septrum101/zteOnu
