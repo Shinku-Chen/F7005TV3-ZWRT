@@ -24,7 +24,6 @@
 - `docs/device.md` — 分区表、原厂 / 刷后布局与当前系统状态
 - `docs/plugins.md` — 已装扩展插件记录（MaoFan 主题、iStore、指定网关、IPTV 专网）
 - `scripts/` — 刷机与调试脚本（`fw_tool.py`、`flash-prep.ps1`、`tftp_server.py`、`zte_telnet.py`）
-- `builds/20261209/` — 2026-12-09 固件构建的 manifest、原版与修改版校验和
 - `.github/workflows/build.yml` — ZWRT F7005TV3 自动构建（`workflow_dispatch`）
 
 ## Releases
