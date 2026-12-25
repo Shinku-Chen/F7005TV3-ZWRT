@@ -27,8 +27,9 @@ bootcmd=mtd read kernel 0x88000000; bootm 0x88000000#config-1
 
 - 系统：ImmortalWrt `25.12-SNAPSHOT`，`r0-9aaf1b6`，target `zte/zx279133`，arch `aarch64_cortex-a53`
 - 内核：`Linux 7.3.7 #0 SMP PREEMPT Tue Dec 8 13:53:41 2026 aarch64`
+- 启动参数：`console=ttyAMA0,115200 root=/dev/ubiblock0_0 ubi.block=0,rootfs`
 - 包管理：apk-tools 3.0.5
-- 存储：`/overlay`（`/dev/ubi0_1`）179 MiB，已用约 3.2 MiB
+- 挂载：`/dev/root` 为只读 squashfs，`/dev/ubi0_1` 为可写 ubifs；`/overlay` 179 MiB，首次刷完可用约 174.2 MiB
 - 管理地址：`http://192.168.1.1/`（root 空密码）
 - 内核组播路由：`CONFIG_IP_MROUTE`、`CONFIG_IPV6_MROUTE`、`CONFIG_BRIDGE_IGMP_SNOOPING` 均已开启
 - 扩展插件：见 `docs/plugins.md`

@@ -1,6 +1,6 @@
 # ZTE ZXHN F7005TV3 不拆机刷机记录（修改版固件）
 
-本文记录 2026-12-09 在 `ZXHN F7005TV3`（电信版 `vid=4`、HW V3.1）上实际走过的 telnet + 修改版固件刷机流程，作为 `docs/flashing.md` 中 TTL 拆机方案的替代路线。
+本文记录 2026-12-09 在 `ZXHN F7005TV3`（电信版 `vid=4`、HW V3.1、原厂 U-Boot `V4.3.0P1N17`）上实际走过的 telnet + 修改版固件刷机流程，作为 `docs/flashing.md` 中 TTL 拆机方案的替代路线。
 
 > [!CAUTION]
 > **本文使用的三个固件都不是 ZWRT 官方产物。** 它们是针对 F7005TV3 当前引导方式在原版固件上修改得到的辅助镜像，只在单台测试机上验证过，且操作会改写 `kernel`、`ubi` 和 U-Boot 环境变量。开始前必须完成整片闪存与 `env0.bin` 备份，并具备随时改走 TTL 救砖的条件。
@@ -29,7 +29,30 @@
 
 - 原厂整片闪存备份 `mtd0.bin` / `mtd0_b.bin`：含 SN、MAC、LOID、光校准等唯一信息，由机主自行本地保存。
 - `env0.bin`、`env_stage1.bin`、`env_stage2.bin`：U-Boot 环境含本机 MAC，**不要套用别人的 env 二进制**。请从自己的 `env0.bin` 用下方命令重新生成。
-- `zteOnu.exe`：第三方工具，仓库不重新分发；可使用仓库内 `scripts/zte_telnet.py` 连接原厂 telnet。
+- `zteOnu.exe`：第三方工具，仓库不重新分发；原项目为 <https://github.com/Septrum101/zteOnu>。原厂 telnet 未开启时按下方前置步骤自行从源码构建；开启后可用仓库内 `scripts/zte_telnet.py` 批量执行命令。
+
+## 前置步骤：开启原厂 telnet（23 端口未监听时）
+
+这批 2026 年原厂固件默认关闭 telnet，网页管理端口 `80/8080` 正常而 `23` 未监听。不要直接使用 `zteOnu` 的 `v0.1.3` 发布包：它在 2026 固件上会卡在 `send sq`；需要从上游 `master` 源码构建带新版 `SendInfo` 支持的版本。
+
+```powershell
+git clone https://github.com/Septrum101/zteOnu.git
+cd zteOnu
+go build -o zteOnu-master.exe .
+.\zteOnu-master.exe -i 192.168.1.1 --iface "以太网" --telnet
+```
+
+`--iface` 填电脑上连接光猫的有线网卡名称（本机为“以太网”，`--iface` 会使用该网卡的 MAC 生成请求）。成功时输出应包含：
+
+```text
+step [2] send sq: ok (version 3)
+Permanent Telnet saved
+user: root, pass: Zte521
+telnetd restarted, verifying permanent telnet..
+permanent telnet verified after in-place restart
+```
+
+该版本会原地重启 `telnetd`，不需要重启光猫。若仍卡在 `send sq`，确认运行的是最新 `master` 构建而不是旧 release；开启后用 `python scripts/zte_telnet.py "cat /proc/mtd"` 验证连接。
 
 ## 一、生成修改版固件与启动环境
 
@@ -144,7 +167,24 @@ python fw_tool.py env env0.bin "nand read 0x88000000 0x1700000 0x1000000; bootm 
    sysupgrade -n /tmp/sysupgrade_patched.bin
    ```
    SSH 连接会中断。刷写日志末尾出现 `ubus call system sysupgrade ... Connection failed` 是正常现象，是因为设备已开始重启。
-4. 等待约 30–60 秒，设备从 `0x1700000` 启动新内核并挂载 UBI 根文件系统。重新访问 `http://192.168.1.1` 或 SSH `root@192.168.1.1`；在 LuCI / PON 页面手动核对 LOID 账号和密码，并按需切到 `10gepon_asym` / `CTC`。
+4. 等待约 30–60 秒，设备从 `0x1700000` 启动新内核并挂载 UBI 根文件系统。重新访问 `http://192.168.1.1` 或 SSH `root@192.168.1.1`，按下方清单核对；在 LuCI / PON 页面手动核对 LOID 账号和密码，并按需切到 `10gepon_asym` / `CTC`。
+
+### 刷机后核对
+
+```bash
+cat /proc/cmdline
+# 期望包含：console=ttyAMA0,115200 root=/dev/ubiblock0_0 ubi.block=0,rootfs
+
+cat /proc/mtd
+# 期望包含：mtd6 16 MiB kernel、mtd7 216 MiB ubi、mtd8 1 MiB bbt_reserved
+
+df -h /overlay
+# 期望 /overlay 来自 /dev/ubi0_1，容量约 179 MiB
+```
+
+浏览器打开 `http://192.168.1.1` 应能进入 LuCI；本次实测首次启动时 `/overlay` 可用约 174.2 MiB，`/dev/root` 为只读 squashfs，`/dev/ubi0_1` 为可写 ubifs。
+
+电脑刷机完成后可停止 9009 HTTP 服务；确认不再需要 `192.168.1.100/24` 访问光猫后，以管理员权限执行 `powershell -ExecutionPolicy Bypass -File scripts\flash-prep.ps1 -Restore` 恢复 DHCP 并删除临时防火墙规则。
 
 ## 五、回退
 

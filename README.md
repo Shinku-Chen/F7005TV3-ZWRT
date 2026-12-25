@@ -54,3 +54,4 @@ GitHub Actions → **Build ZWRT F7005TV3 firmware** → Run workflow：
 
 - ZWRT: https://github.com/fxfall/ZWRT
 - MaoFan 主题: https://github.com/huladabang/luci-theme-maofan
+- zteOnu（原厂开启 telnet 工具）: https://github.com/Septrum101/zteOnu
