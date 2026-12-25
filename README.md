@@ -27,10 +27,36 @@
 | **Standard**（默认） | 日常桥接、上网和 IPTV | PON 管理、NPU 加速、IPTV 组播、硬件 SQM、iStore、指定网关、UPnP、MaoFan 默认主题及可选 Argon |
 | **Full** | 需要代理、组播转发或网络诊断 | Standard 全部功能，另加 OpenClash（含 Mihomo）、UDPXY、XUPnPD、tcpdump、iperf3 和 mtr |
 
-当前构建配置不预装 Tailscale 和夸克 WebDAV，可从 iStore 按需安装。[查看与 ZWRT、PonWrt、MaoWrt 的完整对比](docs/comparison.md)
+当前构建配置不预装 Tailscale 和夸克 WebDAV，可从 iStore 按需安装。[查看五版功能对比](#固件功能对比)
 
 在 [GitHub Actions](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/workflows/build.yml) 的成功构建中按版本下载名称含 `firmware` 的压缩包（保留 30 天）。工作流仅手动触发。两版解压后的文件同名，请分目录保存。
 
 升级前先备份配置和应用数据，按[构建与升级说明](docs/standard.md)核对校验值和机型，再通过 LuCI 上传 `*-sysupgrade.bin`。无需套用首次刷机的内核修补步骤。
 
-[设备与分区](docs/device.md) · [插件与 IPTV 配置记录](docs/plugins.md) · [构建配置](configs/)
+## 固件功能对比
+
+✅ 表示默认包含，— 表示默认未包含。PonWrt 和 MaoWrt 适配其他硬件，仅供功能参考，不能互刷。
+
+| 功能 | ZWRT | Standard | Full | PonWrt | MaoWrt |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| PON 管理 | ✅ | ✅ | ✅ | ✅ | — |
+| 硬件加速 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| IPTV 组播 | — | ✅ | ✅ | — | — |
+| 硬件 SQM | ✅ | ✅ | ✅ | CAKE | — |
+| 行为审计 | — | ✅ | ✅ | — | — |
+| CPU 调频 | ✅ | ✅ | ✅ | — | — |
+| VPN / 加密加速 | ✅ | ✅ | ✅ | 仅 `kmod-wireguard` | — |
+| 主题 | Bootstrap、Design | 默认 MaoFan | 默认 MaoFan | Argon、Bootstrap | MaoFan |
+| 指定网关 | — | ✅ | ✅ | — | ✅ |
+| iStore | — | ✅ | ✅ | — | ✅ |
+| UPnP | — | ✅ | ✅ | ✅ | ✅ |
+| 网卡诊断 | ethtool | ethtool-full | ethtool-full | ethtool-full | — |
+| 日常管理 | 软件包管理 | ✅ | ✅ | 软件包管理 | ✅ |
+| OpenClash + Mihomo | — | — | ✅ | — | — |
+| Tailscale | — | — | — | — | ✅ |
+| UDPXY / XUPnPD | — | — | ✅ | — | — |
+| 夸克 WebDAV | — | — | — | — | ✅ |
+| 网络诊断 | — | — | tcpdump、iperf3、mtr | tcpdump、iperf3 | — |
+| USB 轻 NAS | — | — | — | — | 仅 USB 机型 |
+
+[插件明细与对比依据](docs/comparison.md) · [设备与分区](docs/device.md) · [插件与 IPTV 配置记录](docs/plugins.md) · [构建配置](configs/)
