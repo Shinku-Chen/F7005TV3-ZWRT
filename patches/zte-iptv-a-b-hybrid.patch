@@ -1,5 +1,5 @@
 diff --git a/package/zte/luci-app-zte-iptv/Makefile b/package/zte/luci-app-zte-iptv/Makefile
-index b240a1f..19785a8 100644
+index b240a1f..ef77cc3 100644
 --- a/package/zte/luci-app-zte-iptv/Makefile
 +++ b/package/zte/luci-app-zte-iptv/Makefile
 @@ -7,7 +7,7 @@ LUCI_PKGARCH:=all
@@ -7,12 +7,12 @@ index b240a1f..19785a8 100644
  PKG_NAME:=luci-app-zte-iptv
  PKG_VERSION:=2.0.0
 -PKG_RELEASE:=18
-+PKG_RELEASE:=22
++PKG_RELEASE:=24
  PKG_LICENSE:=GPL-2.0-only
  
  define Package/luci-app-zte-iptv/prerm
 diff --git a/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js b/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js
-index 84f1464..77b8bae 100644
+index 84f1464..5389da9 100644
 --- a/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js
 +++ b/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js
 @@ -9,6 +9,7 @@
@@ -272,11 +272,13 @@ index 84f1464..77b8bae 100644
  					E('div', { 'class': 'ziptv-tile-sub' }, [
  						brIptv.present ? E('div', {},
  							(brIptv.ipaddr ? (_('专网地址：') + brIptv.ipaddr + ' · ') : '') +
-@@ -1093,6 +1267,67 @@ return view.extend({
+@@ -1093,6 +1267,71 @@ return view.extend({
  		var ucastIf = d.ucast_iface || 'any';
  		var hasSepIgmp = !!(d.igmp_iface && d.igmp_iface !== d.mcast_iface);
  
 +		var playlist = (st && st.playlist) || {};
++		var plInstalled = playlist.installed === true ||
++			(playlist.installed == null && (playlist.enabled || !!playlist.m3u_url));
 +		var plStatus = playlist.status || {};
 +		var plUrl = plStatus.m3u_url || playlist.m3u_url || (baseUrl + '/playlist.m3u');
 +		var plTone = 'muted';
@@ -303,7 +305,9 @@ index 84f1464..77b8bae 100644
 +		if (!plLines.length)
 +			plLines.push(_('尚未拉取，请确认已在「播放列表获取」中填写机顶盒参数并点击「立即刷新播放列表」。'));
 +
-+		var playlistBlock = E('div', { 'class': 'ziptv-tile', 'style': 'margin-top:12px;' }, [
++		var playlistBlock = '';
++		if (plInstalled)
++			playlistBlock = E('div', { 'class': 'ziptv-tile', 'style': 'margin-top:12px;' }, [
 +			E('div', { 'class': 'ziptv-tile-label' }, _('播放列表（上海电信 EPG → M3U）')),
 +			E('div', { 'style': 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0;' }, [
 +				E('span', { 'class': 'ziptv-pill ziptv-pill-' + plTone }, plBadge),
@@ -340,7 +344,7 @@ index 84f1464..77b8bae 100644
  		return E('div', { 'class': 'ziptv-status-card' }, [
  			E('div', { 'class': 'ziptv-header' }, [
  				E('div', { 'class': 'ziptv-title-row' }, [
-@@ -1151,6 +1386,7 @@ return view.extend({
+@@ -1151,6 +1390,7 @@ return view.extend({
  						_('同频道多终端共享单个环形缓冲区，自动剥离 12B RTP 头输出纯净 MPEG-TS'))
  				])
  			]),
@@ -348,7 +352,7 @@ index 84f1464..77b8bae 100644
  			chTable
  		]);
  	},
-@@ -1585,10 +1821,11 @@ return view.extend({
+@@ -1585,10 +1825,11 @@ return view.extend({
  
  		var o;
  		o = s.taboption('basic', form.ListValue, 'mode', _('专网接入拓扑模式'),
@@ -361,7 +365,7 @@ index 84f1464..77b8bae 100644
  		o.default = 'ipoe_wan_only';
  		o.rmempty = false;
  
-@@ -1619,7 +1856,7 @@ return view.extend({
+@@ -1619,7 +1860,7 @@ return view.extend({
  		o.rmempty = true;
  
  		o = s.taboption('basic', form.Value, 'mcast_vlan', _('独立组播 VLAN ID（可选）'),
@@ -370,7 +374,7 @@ index 84f1464..77b8bae 100644
  		o.datatype = 'range(1,4094)';
  		o.validate = makeVlanValidator(self, true);
  		o.placeholder = _('留空表示单 VLAN 混合承载');
-@@ -1634,14 +1871,38 @@ return view.extend({
+@@ -1634,14 +1875,38 @@ return view.extend({
  		o.depends({ mcast_vlan: /\d+/ });
  
  		var allPorts = (st && st.br_lan && Array.isArray(st.br_lan.all_ports)) ? st.br_lan.all_ports : [];
@@ -411,7 +415,7 @@ index 84f1464..77b8bae 100644
  		o = s.taboption('basic', form.Flag, 'bridge_router_ipoe', _('桥接同时启用路由器旁路拨号 (IPoE / PPPoE)'),
  			_('开启后，除了绑定口下挂机顶盒直连二层透传外，路由器自身也会在 br-iptv 上按「专网拨号与认证」页配置（IPoE / PPPoE / 静态 IP）获取专网地址（进 108 路由表 + 独立防火墙隔离域），实现机顶盒看电视与全屋 FCC/RTSP 单播转换兼得。'));
  		o.default = '0';
-@@ -1920,6 +2181,7 @@ return view.extend({
+@@ -1920,6 +2185,7 @@ return view.extend({
  	},
  
  	buildMsdMap: function() {
@@ -419,11 +423,15 @@ index 84f1464..77b8bae 100644
  		var m = new form.Map('zte_msd', null, null);
  		var s = m.section(form.NamedSection, 'main', 'msd', _('单播转换双擎参数配置 (zte-iptv-msd)'));
  		s.anonymous = true;
-@@ -1927,8 +2189,24 @@ return view.extend({
+@@ -1927,8 +2193,28 @@ return view.extend({
  
  		s.tab('hub', _('监听与 MSD 环形缓冲'));
  		s.tab('fcc_rtsp', _('FCC 秒切台与 RTSP 回看'));
-+		s.tab('playlist', _('播放列表获取'));
++		var playlistState = (st && st.playlist) || {};
++		var plInstalled = playlistState.installed === true ||
++			(playlistState.installed == null && (playlistState.enabled || !!playlistState.m3u_url));
++		if (plInstalled)
++			s.tab('playlist', _('播放列表获取'));
  
  		var o;
 +		o = s.taboption('hub', form.DummyValue, '_msd_live_preset', _('电脑观看 IPTV 直播（仅直播预设）'));
@@ -444,7 +452,7 @@ index 84f1464..77b8bae 100644
  		o = s.taboption('hub', form.Value, 'port', _('HTTP 监听端口'));
  		o.datatype = 'port';
  		o.default = '4022';
-@@ -1941,7 +2219,7 @@ return view.extend({
+@@ -1941,7 +2227,7 @@ return view.extend({
  		o.default = 'all';
  
  		o = s.taboption('hub', form.Value, 'mcast_iface', _('上游组播入站接口 (Multicast IF)'),
@@ -453,16 +461,17 @@ index 84f1464..77b8bae 100644
  		o.value('auto', _('自动跟随（优先独立组播 VLAN）'));
  		o.value('zte_iptv_mcast', _('独立组播 VLAN 接口 (zte_iptv_mcast)'));
  		o.value('zte_iptv_wan', _('IPTV 专网 IPoE 接口 (zte_iptv_wan)'));
-@@ -2040,6 +2318,78 @@ return view.extend({
+@@ -2040,6 +2326,80 @@ return view.extend({
  			_('设置后访问播放与监控路径需附带鉴权参数，防止外网扫端口盗刷带宽。'));
  		o.placeholder = _('留空表示局域网免密播放');
  
-+		/* ---- Shanghai Telecom EPG playlist fetcher ---- */
++		/* ---- Shanghai Telecom EPG playlist fetcher (optional extension package) ---- */
++		if (plInstalled) {
 +		o = s.taboption('playlist', form.DummyValue, '_playlist_guide', _('上海电信 EPG 播放列表'));
 +		o.renderWidget = function() {
 +			return E('div', { 'style': 'padding:10px 12px;border-radius:6px;background:rgba(37,99,235,0.08);font-size:13px;line-height:1.65;' }, [
-+				E('div', {}, _('启用后，后台守护进程会通过 B 面临时 macvlan 完成上海电信 4kLogAuth → ottauth → EPG 频道表认证，解析频道名与组播地址，自动生成 M3U 播放列表（条目地址为 http://<光猫主 LAN IP>:<端口>/rtp/<组播IP>:<端口>）。')),
-+				E('div', {}, _('播放器可直接打开：http://<光猫主 LAN IP>:<端口>/playlist.m3u（备用 /iptv.m3u），或访问 http://<光猫主 LAN IP>:<端口>/ 查看频道列表与 M3U 下载入口。')),
++				E('div', {}, _('此功能由可选扩展包 zte-iptv-epg-shanghai 提供（Apache-2.0，独立于 GPL-2.0-only 的 zte-iptv-msd 核心包）。启用后，后台守护进程会通过 B 面临时 macvlan 完成上海电信 4kLogAuth → ottauth → EPG 频道表认证，解析频道名与组播地址，自动生成 M3U 播放列表（条目地址为 http://<光猫主 LAN IP>:<端口>/rtp/<组播IP>:<端口>）。')),
++				E('div', {}, _('播放器可直接打开：http://<光猫主 LAN IP>:<端口>/playlist.m3u（备用 /iptv.m3u），或访问 http://<光猫主 LAN IP>:<端口>/ 查看频道列表、网页播放器与 M3U 下载入口。若在「FCC 秒切台与 RTSP 回看」中设置了播放鉴权 token，访问 4022 页面/M3U/播放器时需附带 ?token=...（页面会自动把 token 透传给 M3U、mpegts.min.js 与播放流）。')),
 +				E('div', { 'style': 'margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;' }, [
 +					E('button', {
 +						'type': 'button',
@@ -528,6 +537,7 @@ index 84f1464..77b8bae 100644
 +				])
 +			]);
 +		};
++		}
 +
  		return m;
  	},
@@ -647,10 +657,77 @@ index 23092c3..6efa6f5 100755
  
  reload_service() {
 diff --git a/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl b/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl
-index afa0a40..78e80c5 100755
+index afa0a40..ac54edf 100755
 --- a/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl
 +++ b/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl
-@@ -791,6 +791,404 @@ sync_mcast_iso() {
+@@ -141,21 +141,54 @@ detect_dsa_reserved_vids() {
+ 
+ # Locate anonymous or named network.@device[*] section for br-lan (zero hardcoding)
+ find_br_lan_section() {
+-	local target_br sec
++	local target_br base_br sec
+ 	target_br="$(uci -q get network.lan.device 2>/dev/null || true)"
+ 	[ -n "${target_br}" ] || target_br="br-lan"
+-
+-	sec="$(uci -q show network 2>/dev/null | awk -F'[.=]' -v target="${target_br}" '
+-		$3 == "device" && NF == 3 { cur = $2 }
+-		$3 == "name" {
+-			val = $0
+-			sub(/^[^=]*=/, "", val)
+-			gsub(/^'\''|'\''$/, "", val)
+-			gsub(/^"|"$/, "", val)
+-			if (cur != "" && val == target) {
+-				print cur
+-				exit
++	base_br="${target_br%%.*}"
++
++	sec="$(uci -q show network 2>/dev/null | awk -v target="${target_br}" -v base="${base_br}" '
++		function flush_sec() {
++			if (cur == "" || cur_type != "bridge")
++				return
++			if (cur_name == target && exact == "")
++				exact = cur
++			else if (base != target && cur_name == base && fallback == "")
++				fallback = cur
++		}
++		{
++			line = $0
++			eq = index(line, "=")
++			if (eq == 0 || substr(line, 1, 8) != "network.")
++				next
++			lhs = substr(line, 1, eq - 1)
++			val = substr(line, eq + 1)
++			rest = substr(lhs, 9)
++			dot = index(rest, ".")
++			if (dot == 0) {
++				flush_sec()
++				cur = (val == "device") ? rest : ""
++				cur_name = ""
++				cur_type = ""
++				next
+ 			}
++			opt_sec = substr(rest, 1, dot - 1)
++			opt = substr(rest, dot + 1)
++			if (cur != "" && opt_sec == cur) {
++				v = val
++				gsub(/^'\''|'\''$/, "", v)
++				gsub(/^"|"$/, "", v)
++				if (opt == "name")
++					cur_name = v
++				else if (opt == "type")
++					cur_type = v
++			}
++		}
++		END {
++			flush_sec()
++			if (exact != "")
++				print exact
++			else if (fallback != "")
++				print fallback
+ 		}
+ 	')"
+ 	if [ -n "${sec}" ]; then
+@@ -791,6 +824,404 @@ sync_mcast_iso() {
  	/usr/libexec/zte-iptv-mcast-iso sync >/dev/null 2>&1 9>&- || true
  }
  
@@ -1055,7 +1132,7 @@ index afa0a40..78e80c5 100755
  teardown_and_restore() {
  	local br_sec full_pool saved_specs old_tbl restored="" need_restore=0 ports_restored=0 net_ok=0
  	br_sec="$(find_br_lan_section || true)"
-@@ -798,6 +1196,13 @@ teardown_and_restore() {
+@@ -798,6 +1229,13 @@ teardown_and_restore() {
  	saved_specs="$(uci -q get zte_iptv.main._pulled_port_specs 2>/dev/null || true)"
  	old_tbl="$(uci -q get zte_iptv.main.ip4table 2>/dev/null || echo 108)"
  	[ -n "${restored}" ] && need_restore=1
@@ -1069,7 +1146,7 @@ index afa0a40..78e80c5 100755
  
  	if [ -n "${br_sec}" ]; then
  		full_pool="$(get_full_lan_pool "${br_sec}")"
-@@ -822,7 +1227,9 @@ teardown_and_restore() {
+@@ -822,7 +1260,9 @@ teardown_and_restore() {
  	if [ "${need_restore}" -eq 0 ] || { [ "${ports_restored}" -eq 1 ] && [ "${net_ok}" -eq 1 ]; }; then
  		uci -q delete zte_iptv.main._pulled_ports 2>/dev/null || true
  		uci -q delete zte_iptv.main._pulled_port_specs 2>/dev/null || true
@@ -1080,7 +1157,7 @@ index afa0a40..78e80c5 100755
  	else
  		logger -t zte-iptv -p daemon.err "Failed to restore pulled ports (${restored}) to br-lan (br_sec=${br_sec:-missing}, net_ok=${net_ok}); preserving tracking state"
  		restored=""
-@@ -840,6 +1247,7 @@ apply_config() {
+@@ -840,6 +1280,7 @@ apply_config() {
  	local boot_mode="${1:-0}"
  	local enabled mode wan_dev vlan_id vlan_prio macaddr mcast_vlan mcast_prio
  	local reserved_vids rvid
@@ -1088,7 +1165,7 @@ index afa0a40..78e80c5 100755
  	local br_sec full_pool cur_br_raw saved_specs merged_specs new_pulled_specs=""
  	local raw_sel sel_ports="" remain_ports="" old_pulled="" tok rem_cnt
  	local wan_subif mcast_subif="" table_id
-@@ -857,7 +1265,10 @@ apply_config() {
+@@ -857,7 +1298,10 @@ apply_config() {
  	if [ "${enabled}" != "1" ]; then
  		if [ -n "$(get_tracked_pulled_ports)" ] || \
  		   uci -q get network.zte_iptv_br >/dev/null 2>&1 || \
@@ -1100,7 +1177,7 @@ index afa0a40..78e80c5 100755
  			teardown_and_restore >/dev/null
  		else
  			uci -q commit zte_iptv 2>/dev/null || true
-@@ -868,7 +1279,7 @@ apply_config() {
+@@ -868,7 +1312,7 @@ apply_config() {
  
  	mode="$(uci -q get zte_iptv.main.mode 2>/dev/null || echo ipoe_wan_only)"
  	case "${mode}" in
@@ -1109,7 +1186,7 @@ index afa0a40..78e80c5 100755
  		*) fail_json "不支持的专网模式: ${mode}" ;;
  	esac
  
-@@ -910,6 +1321,22 @@ apply_config() {
+@@ -910,6 +1354,22 @@ apply_config() {
  		[ "${mcast_vlan}" = "${vlan_id}" ] && mcast_vlan=""
  	fi
  
@@ -1132,7 +1209,7 @@ index afa0a40..78e80c5 100755
  	old_pulled="$(get_tracked_pulled_ports)"
  	bridge_ipoe="$(uci -q get zte_iptv.main.bridge_router_ipoe 2>/dev/null || echo 0)"
  
-@@ -929,6 +1356,9 @@ apply_config() {
+@@ -929,6 +1389,9 @@ apply_config() {
  		done
  		sel_ports="$(order_lan_ports "${sel_ports}")"
  		if [ -z "${sel_ports}" ]; then
@@ -1142,7 +1219,7 @@ index afa0a40..78e80c5 100755
  			if [ "${mode}" = "ipoe_bridge" ] && [ "${bridge_ipoe}" != "1" ]; then
  				uci set zte_iptv.main.enabled='0'
  				APPLY_RESTORED="$(teardown_and_restore)"
-@@ -941,15 +1371,21 @@ apply_config() {
+@@ -941,15 +1404,21 @@ apply_config() {
  			APPLY_RESTORED="${old_pulled}"
  			APPLY_ACTION="downgraded_wan_only"
  		else
@@ -1173,7 +1250,7 @@ index afa0a40..78e80c5 100755
  			fi
  		fi
  	fi
-@@ -977,7 +1413,8 @@ apply_config() {
+@@ -977,7 +1446,8 @@ apply_config() {
  		*) pppoe_mcast_mode='pppoe' ;;
  	esac
  
@@ -1183,7 +1260,7 @@ index afa0a40..78e80c5 100755
  		if [ "${auth_type}" = "hex" ]; then
  			opt60_payload="$(build_option60_payload_hex || true)"
  			[ -n "${opt60_payload}" ] || fail_json "十六进制 Option 60 格式无效（请输入偶数位十六进制字节，如 0x3c:435443...）"
-@@ -1032,6 +1469,12 @@ apply_config() {
+@@ -1032,6 +1502,12 @@ apply_config() {
  	msd_port="$(uci -q get zte_msd.main.port 2>/dev/null || echo 4022)"
  	case "${msd_port}" in ''|*[!0-9]*) msd_port=4022 ;; esac
  
@@ -1196,7 +1273,7 @@ index afa0a40..78e80c5 100755
  	# Step 1: Clean all previous zte_iptv_* sections before atomic rebuild
  	delete_prefixed_sections network
  	delete_prefixed_sections dhcp
-@@ -1043,16 +1486,18 @@ apply_config() {
+@@ -1043,16 +1519,18 @@ apply_config() {
  	fi
  	uci -q delete zte_iptv.main._pulled_ports 2>/dev/null || true
  	uci -q delete zte_iptv.main._pulled_port_specs 2>/dev/null || true
@@ -1224,7 +1301,7 @@ index afa0a40..78e80c5 100755
  
  	for tok in ${old_pulled}; do
  		case " ${sel_ports} " in
-@@ -1068,34 +1513,48 @@ apply_config() {
+@@ -1068,34 +1546,48 @@ apply_config() {
  	if [ "${mode}" = "ipoe_wan_only" ]; then
  		ip link del br-iptv 2>/dev/null || true
  	fi
@@ -1299,7 +1376,7 @@ index afa0a40..78e80c5 100755
  	fi
  
  	if [ "${mode}" = "ipoe_bridge" ]; then
-@@ -1154,6 +1613,31 @@ apply_config() {
+@@ -1154,6 +1646,31 @@ apply_config() {
  			uci set network.zte_iptv_lan.auto='1'
  			cleanup_runtime_routes "${table_id}"
  		fi
@@ -1331,7 +1408,7 @@ index afa0a40..78e80c5 100755
  	else
  		# Topology 1 (ipoe_wan_only) & Topology 2 (ipoe_route)
  		uci set network.zte_iptv_wan='interface'
-@@ -1309,12 +1793,22 @@ apply_config() {
+@@ -1309,12 +1826,22 @@ apply_config() {
  	uci commit firewall
  	sync_mcast_iso
  
@@ -1355,7 +1432,7 @@ index afa0a40..78e80c5 100755
  	if [ "${mode}" = "ipoe_bridge" ]; then
  		wait_br=15
  		while [ "${wait_br}" -gt 0 ] && [ ! -d /sys/class/net/br-iptv/bridge ]; do
-@@ -1355,7 +1849,8 @@ apply_config() {
+@@ -1355,7 +1882,8 @@ apply_config() {
  		fi
  	fi
  
@@ -1365,7 +1442,7 @@ index afa0a40..78e80c5 100755
  		seed_runtime_table_guard "${table_id}" "${mode}" "${lan_cidr}" "${lan_ip}" "${wan_subif}" "${auth_type}"
  	fi
  
-@@ -1398,9 +1893,14 @@ stop_omc_service() {
+@@ -1398,9 +1926,14 @@ stop_omc_service() {
  }
  
  apply_msd_service() {
@@ -1381,7 +1458,7 @@ index afa0a40..78e80c5 100755
  	uci -q commit zte_msd 2>/dev/null || true
  
  	msd_port="$(uci -q get zte_msd.main.port 2>/dev/null || echo 4022)"
-@@ -1417,6 +1917,8 @@ apply_msd_service() {
+@@ -1417,6 +1950,8 @@ apply_msd_service() {
  	en="$(uci -q get zte_msd.main.enabled 2>/dev/null || echo 0)"
  	if [ "${en}" = "1" ]; then
  		[ -x /etc/init.d/zte-iptv-msd ] || fail_json "未找到 /etc/init.d/zte-iptv-msd 服务脚本"
@@ -1390,7 +1467,7 @@ index afa0a40..78e80c5 100755
  		/etc/init.d/zte-iptv-msd enable >/dev/null 2>&1 9>&- || true
  		/etc/init.d/zte-iptv-msd restart >/dev/null 2>&1 9>&- || true
  	else
-@@ -1424,6 +1926,8 @@ apply_msd_service() {
+@@ -1424,6 +1959,8 @@ apply_msd_service() {
  			/etc/init.d/zte-iptv-msd stop >/dev/null 2>&1 9>&- || true
  			/etc/init.d/zte-iptv-msd disable >/dev/null 2>&1 9>&- || true
  		fi
@@ -1399,7 +1476,7 @@ index afa0a40..78e80c5 100755
  	fi
  }
  
-@@ -1436,6 +1940,7 @@ stop_msd_service() {
+@@ -1436,6 +1973,7 @@ stop_msd_service() {
  		/etc/init.d/zte-iptv-msd stop >/dev/null 2>&1 9>&- || true
  		/etc/init.d/zte-iptv-msd disable >/dev/null 2>&1 9>&- || true
  	fi
@@ -1407,7 +1484,7 @@ index afa0a40..78e80c5 100755
  }
  
  emit_json_str_array() {
-@@ -1486,7 +1991,7 @@ read_kv_val() {
+@@ -1486,7 +2024,7 @@ read_kv_val() {
  read_json_file_or_null() {
  	local f="$1" content=""
  	if [ -r "${f}" ]; then
@@ -1416,18 +1493,18 @@ index afa0a40..78e80c5 100755
  		case "${content}" in
  			\{*\}) printf '%s' "${content}"; return 0 ;;
  		esac
-@@ -1507,6 +2012,10 @@ emit_status_json() {
+@@ -1507,6 +2045,10 @@ emit_status_json() {
  	local msd_inst="false" msd_en="false" msd_run="false" msd_port msd_scope msd_prof msd_fcc msd_def_fcc msd_rtsp msd_tok msd_daemon_json
  	local pon_avail="false" dp_json='{"service_ready":false,"count":0,"candidates":[]}' pon_st_json="null"
  	local dp_out="" st_out=""
 +	local hybrid_wan_subif="" hybrid_mcast_subif="" hybrid_opt125_cfg="" hybrid_sel_ports=""
 +	local hybrid_vlan_filtering=0 hybrid_br_snoop=0 hybrid_br_querier=0 hybrid_links_present=""
 +	local hybrid_nft_isolated="false" hybrid_opt125_active="false" hybrid_active="false"
-+	local pl_enabled="false" pl_m3u_url="" pl_status_json="null"
++	local pl_installed="false" pl_enabled="false" pl_m3u_url="" pl_status_json="null"
  
  	enabled="$(uci -q get zte_iptv.main.enabled 2>/dev/null || echo 0)"
  	mode="$(uci -q get zte_iptv.main.mode 2>/dev/null || echo ipoe_wan_only)"
-@@ -1528,10 +2037,46 @@ emit_status_json() {
+@@ -1528,10 +2070,46 @@ emit_status_json() {
  	wan_dev="$(resolve_wan_dev)"
  	wan_cands="$(discover_wan_candidates)"
  	reserved_vids="$(detect_dsa_reserved_vids)"
@@ -1474,7 +1551,7 @@ index afa0a40..78e80c5 100755
  
  	if [ -d /sys/class/net/br-iptv ]; then
  		briptv_present="true"
-@@ -1554,7 +2099,8 @@ emit_status_json() {
+@@ -1554,7 +2132,8 @@ emit_status_json() {
  		briptv_members="$(uci -q get network.zte_iptv_br.ports 2>/dev/null || true)"
  	fi
  
@@ -1484,17 +1561,20 @@ index afa0a40..78e80c5 100755
  		opt60_prev="$(build_option60_payload_hex 2>/dev/null || true)"
  		opt60_act="$(get_active_opt60_hex 2>/dev/null || true)"
  		[ -n "${opt60_act}" ] || opt60_act="${opt60_prev}"
-@@ -1665,6 +2211,9 @@ emit_status_json() {
+@@ -1665,6 +2244,12 @@ emit_status_json() {
  	pgrep -f '/usr/sbin/zte-iptv-msd' >/dev/null 2>&1 && msd_run="true"
  	msd_port="$(uci -q get zte_msd.main.port 2>/dev/null || echo 4022)"
  	case "${msd_port}" in ''|*[!0-9]*) msd_port=4022 ;; esac
++	if [ -x /usr/libexec/zte-iptv-playlist ] && [ -f /usr/libexec/zte-iptv-playlist.uc ]; then
++		pl_installed="true"
++	fi
 +	[ "$(uci -q get zte_msd.main.playlist_enabled 2>/dev/null || echo 0)" = "1" ] && pl_enabled="true"
 +	pl_m3u_url="http://${main_lan_ip}:${msd_port}/playlist.m3u"
 +	pl_status_json="$(read_json_file_or_null "/var/run/zte-iptv-msd/playlist.status.json")"
  	msd_scope="$(uci -q get zte_msd.main.bind_scope 2>/dev/null || echo all)"
  	msd_prof="$(uci -q get zte_msd.main.profile 2>/dev/null || echo 4k_stable)"
  	msd_fcc="$(uci -q get zte_msd.main.enable_fcc 2>/dev/null || echo 1)"
-@@ -1702,6 +2251,14 @@ emit_status_json() {
+@@ -1702,6 +2287,14 @@ emit_status_json() {
  	printf ',"vlan_id":"%s","mcast_vlan":"%s","ip4table":%d,"main_lan_ip":"%s","lan_ipaddr":"%s",' \
  		"$(json_escape "${vlan_id}")" "$(json_escape "${mcast_vlan}")" "${table_id}" \
  		"$(json_escape "${main_lan_ip}")" "$(json_escape "${lan_ip}")"
@@ -1509,17 +1589,17 @@ index afa0a40..78e80c5 100755
  
  	printf '"br_lan":{"section":"%s","current_ports":' "$(json_escape "${br_sec}")"
  	emit_json_str_array "${cur_br_ports}"
-@@ -1743,6 +2300,9 @@ emit_status_json() {
+@@ -1743,6 +2336,9 @@ emit_status_json() {
  	printf '"url_lan":"http://%s:%d","url_iptv":"http://%s:%d","daemon":%s},' \
  		"$(json_escape "${main_lan_ip}")" "${msd_port}" "$(json_escape "${lan_ip}")" "${msd_port}" "${msd_daemon_json}"
  
-+	printf '"playlist":{"enabled":%s,"m3u_url":"%s","status":%s},' \
-+		"${pl_enabled}" "$(json_escape "${pl_m3u_url}")" "${pl_status_json}"
++	printf '"playlist":{"installed":%s,"enabled":%s,"m3u_url":"%s","status":%s},' \
++		"${pl_installed}" "${pl_enabled}" "$(json_escape "${pl_m3u_url}")" "${pl_status_json}"
 +
  	printf '"pon":{"available":%s,"datapath":%s,"status":%s}' \
  		"${pon_avail}" "${dp_json}" "${pon_st_json}"
  	printf '}\n'
-@@ -1775,6 +2335,27 @@ case "${cmd}" in
+@@ -1775,6 +2371,27 @@ case "${cmd}" in
  		emit_json_str_array "${APPLY_RESTORED}"
  		printf '}\n'
  		;;
@@ -1547,7 +1627,7 @@ index afa0a40..78e80c5 100755
  	disable|stop)
  		acquire_lock
  		[ -f /etc/config/zte_iptv ] || touch /etc/config/zte_iptv
-@@ -1836,7 +2417,7 @@ case "${cmd}" in
+@@ -1836,7 +2453,7 @@ case "${cmd}" in
  		printf '}\n'
  		;;
  	*)
@@ -1571,7 +1651,7 @@ index bc78086..a5f1888 100644
  			}
  		}
 diff --git a/package/zte/luci-app-zte-iptv/root/usr/share/rpcd/ucode/luci.zte-iptv b/package/zte/luci-app-zte-iptv/root/usr/share/rpcd/ucode/luci.zte-iptv
-index 77fca0f..2a0f036 100644
+index 77fca0f..56dacb3 100644
 --- a/package/zte/luci-app-zte-iptv/root/usr/share/rpcd/ucode/luci.zte-iptv
 +++ b/package/zte/luci-app-zte-iptv/root/usr/share/rpcd/ucode/luci.zte-iptv
 @@ -106,6 +106,21 @@ function normalize_hex_str(raw) {
@@ -1670,16 +1750,17 @@ index 77fca0f..2a0f036 100644
  		if (auth_type == 'ascii') {
  			const vid = (im.vendorid != null) ? ('' + im.vendorid) : '';
  			if (length(vid))
-@@ -587,6 +650,8 @@ function emit_status() {
+@@ -587,6 +650,9 @@ function emit_status() {
  	const msd_rtsp = ('' + (msd_s.enable_rtsp ?? '1')) == '1';
  	const msd_has_tok = length('' + (msd_s.token ?? '')) > 0;
  	const msd_daemon = msd_run ? read_json_file_or_null(MSD_STATUS_FILE) : null;
++	const pl_installed = !!access('/usr/libexec/zte-iptv-playlist', 'x') && !!access('/usr/libexec/zte-iptv-playlist.uc', 'r');
 +	const pl_enabled = ('' + (msd_s.playlist_enabled ?? '0')) == '1';
-+	const pl_status = read_json_file_or_null('/var/run/zte-iptv-msd/playlist.status.json');
++	const pl_status = pl_installed ? read_json_file_or_null('/var/run/zte-iptv-msd/playlist.status.json') : null;
  
  	let all_ports = [];
  	for (let p in full_pool)
-@@ -608,6 +673,19 @@ function emit_status() {
+@@ -608,6 +674,19 @@ function emit_status() {
  		ip4table: table_id,
  		main_lan_ip: main_lan_ip,
  		lan_ipaddr: lan_ip,
@@ -1699,11 +1780,12 @@ index 77fca0f..2a0f036 100644
  		br_lan: {
  			section: br_sec,
  			current_ports: cur_br_ports,
-@@ -662,6 +740,11 @@ function emit_status() {
+@@ -662,6 +741,12 @@ function emit_status() {
  			url_iptv: `http://${lan_ip}:${msd_port}`,
  			daemon: msd_daemon
  		},
 +		playlist: {
++			installed: pl_installed,
 +			enabled: pl_enabled,
 +			m3u_url: `http://${main_lan_ip}:${msd_port}/playlist.m3u`,
 +			status: pl_status
@@ -1711,23 +1793,43 @@ index 77fca0f..2a0f036 100644
  		pon: get_pon_snapshot()
  	};
  }
-diff --git a/package/zte/zte-iptv-msd/Makefile b/package/zte/zte-iptv-msd/Makefile
-index 71cf16f..ba9be4b 100644
---- a/package/zte/zte-iptv-msd/Makefile
-+++ b/package/zte/zte-iptv-msd/Makefile
-@@ -4,7 +4,7 @@ include $(TOPDIR)/rules.mk
- 
- PKG_NAME:=zte-iptv-msd
- PKG_VERSION:=1.0.0
--PKG_RELEASE:=7
-+PKG_RELEASE:=10
- 
- PKG_MAINTAINER:=OpenWrt ZTE Port <dev@openwrt.org>
- PKG_LICENSE:=GPL-2.0-only
-@@ -46,6 +46,14 @@ define Package/zte-iptv-msd/install
- 	$(INSTALL_CONF) ./files/zte-iptv-msd.config $(1)/etc/config/zte_msd
- 	$(INSTALL_DIR) $(1)/etc/init.d
- 	$(INSTALL_BIN) ./files/zte-iptv-msd.init $(1)/etc/init.d/zte-iptv-msd
+diff --git a/package/zte/zte-iptv-epg-shanghai/Makefile b/package/zte/zte-iptv-epg-shanghai/Makefile
+new file mode 100644
+index 0000000..2b39dda
+--- /dev/null
++++ b/package/zte/zte-iptv-epg-shanghai/Makefile
+@@ -0,0 +1,42 @@
++# SPDX-License-Identifier: Apache-2.0
++
++include $(TOPDIR)/rules.mk
++
++PKG_NAME:=zte-iptv-epg-shanghai
++PKG_VERSION:=1.0.0
++PKG_RELEASE:=1
++
++PKG_MAINTAINER:=OpenWrt ZTE Port <dev@openwrt.org>
++PKG_LICENSE:=Apache-2.0
++PKG_LICENSE_FILES:=files/mpegts.LICENSE
++
++include $(INCLUDE_DIR)/package.mk
++
++define Package/zte-iptv-epg-shanghai
++  SECTION:=net
++  CATEGORY:=Network
++  TITLE:=Shanghai Telecom EPG playlist fetcher and web player for zte-iptv-msd
++  # udhcpc is a BusyBox applet on ZWRT (there is no standalone udhcpc package).
++  DEPENDS:=+luci-app-zte-iptv +zte-iptv-msd +ucode +ucode-mod-fs +ucode-mod-uci \
++	+curl +openssl-util +ip-full +ip-bridge +kmod-macvlan
++endef
++
++define Package/zte-iptv-epg-shanghai/description
++  Optional Shanghai Telecom IPTV extension for zte-iptv-msd. Fetches the
++  channel list through the operator EPG authentication chain into an M3U
++  playlist and serves a self-hosted mpegts.js web player. Kept as a separate
++  package so the core zte-iptv-msd package stays GPL-2.0-only.
++endef
++
++define Package/zte-iptv-epg-shanghai/install
 +	$(INSTALL_DIR) $(1)/usr/libexec
 +	$(INSTALL_BIN) ./files/zte-iptv-playlist $(1)/usr/libexec/zte-iptv-playlist
 +	$(INSTALL_BIN) ./files/zte-iptv-bplane.sh $(1)/usr/libexec/zte-iptv-bplane.sh
@@ -1736,14 +1838,14 @@ index 71cf16f..ba9be4b 100644
 +	$(INSTALL_DATA) ./files/player.html $(1)/usr/share/zte-iptv-msd/player.html
 +	$(INSTALL_DATA) ./files/mpegts.min.js $(1)/usr/share/zte-iptv-msd/mpegts.min.js
 +	$(INSTALL_DATA) ./files/mpegts.LICENSE $(1)/usr/share/zte-iptv-msd/mpegts.LICENSE
- endef
- 
- $(eval $(call BuildPackage,zte-iptv-msd))
-diff --git a/package/zte/zte-iptv-msd/files/mpegts.LICENSE b/package/zte/zte-iptv-msd/files/mpegts.LICENSE
++endef
++
++$(eval $(call BuildPackage,zte-iptv-epg-shanghai))
+diff --git a/package/zte/zte-iptv-epg-shanghai/files/mpegts.LICENSE b/package/zte/zte-iptv-epg-shanghai/files/mpegts.LICENSE
 new file mode 100644
 index 0000000..7a4a3ea
 --- /dev/null
-+++ b/package/zte/zte-iptv-msd/files/mpegts.LICENSE
++++ b/package/zte/zte-iptv-epg-shanghai/files/mpegts.LICENSE
 @@ -0,0 +1,202 @@
 +
 +                                 Apache License
@@ -1948,11 +2050,11 @@ index 0000000..7a4a3ea
 +   See the License for the specific language governing permissions and
 +   limitations under the License.
 \ No newline at end of file
-diff --git a/package/zte/zte-iptv-msd/files/mpegts.min.js b/package/zte/zte-iptv-msd/files/mpegts.min.js
+diff --git a/package/zte/zte-iptv-epg-shanghai/files/mpegts.min.js b/package/zte/zte-iptv-epg-shanghai/files/mpegts.min.js
 new file mode 100644
 index 0000000..2457602
 --- /dev/null
-+++ b/package/zte/zte-iptv-msd/files/mpegts.min.js
++++ b/package/zte/zte-iptv-epg-shanghai/files/mpegts.min.js
 @@ -0,0 +1,15 @@
 +/**
 + * Skipped minification because the original files appears to be already minified.
@@ -1970,13 +2072,14 @@ index 0000000..2457602
 + */var n;n=function(){"use strict";function e(e){return"function"==typeof e}var n=Array.isArray?Array.isArray:function(e){return"[object Array]"===Object.prototype.toString.call(e)},a=0,r=void 0,o=void 0,s=function(e,t){f[a]=e,f[a+1]=t,2===(a+=2)&&(o?o(p):S())},d="undefined"!=typeof window?window:void 0,_=d||{},c=_.MutationObserver||_.WebKitMutationObserver,h="undefined"==typeof self&&void 0!==t&&"[object process]"==={}.toString.call(t),l="undefined"!=typeof Uint8ClampedArray&&"undefined"!=typeof importScripts&&"undefined"!=typeof MessageChannel;function u(){var e=setTimeout;return function(){return e(p,1)}}var f=new Array(1e3);function p(){for(var e=0;e<a;e+=2)(0,f[e])(f[e+1]),f[e]=void 0,f[e+1]=void 0;a=0}var m,g,v,y,S=void 0;function b(e,t){var i=this,n=new this.constructor(R);void 0===n[E]&&I(n);var a=i._state;if(a){var r=arguments[a-1];s((function(){return O(a,n,r,i._result)}))}else C(i,n,e,t);return n}function A(e){if(e&&"object"==typeof e&&e.constructor===this)return e;var t=new this(R);return L(t,e),t}h?S=function(){return t.nextTick(p)}:c?(g=0,v=new c(p),y=document.createTextNode(""),v.observe(y,{characterData:!0}),S=function(){y.data=g=++g%2}):l?((m=new MessageChannel).port1.onmessage=p,S=function(){return m.port2.postMessage(0)}):S=void 0===d?function(){try{var e=Function("return this")().require("vertx");return void 0!==(r=e.runOnLoop||e.runOnContext)?function(){r(p)}:u()}catch(e){return u()}}():u();var E=Math.random().toString(36).substring(2);function R(){}function T(t,i,n){i.constructor===t.constructor&&n===b&&i.constructor.resolve===A?function(e,t){1===t._state?w(e,t._result):2===t._state?M(e,t._result):C(t,void 0,(function(t){return L(e,t)}),(function(t){return M(e,t)}))}(t,i):void 0===n?w(t,i):e(n)?function(e,t,i){s((function(e){var n=!1,a=function(e,t,i,n){try{e.call(t,i,n)}catch(e){return e}}(i,t,(function(i){n||(n=!0,t!==i?L(e,i):w(e,i))}),(function(t){n||(n=!0,M(e,t))}),e._label);!n&&a&&(n=!0,M(e,a))}),e)}(t,i,n):w(t,i)}function L(e,t){if(e===t)M(e,new TypeError("You cannot resolve a promise with itself"));else if(a=typeof(n=t),null===n||"object"!==a&&"function"!==a)w(e,t);else{var i=void 0;try{i=t.then}catch(t){return void M(e,t)}T(e,t,i)}var n,a}function k(e){e._onerror&&e._onerror(e._result),D(e)}function w(e,t){void 0===e._state&&(e._result=t,e._state=1,0!==e._subscribers.length&&s(D,e))}function M(e,t){void 0===e._state&&(e._state=2,e._result=t,s(k,e))}function C(e,t,i,n){var a=e._subscribers,r=a.length;e._onerror=null,a[r]=t,a[r+1]=i,a[r+2]=n,0===r&&e._state&&s(D,e)}function D(e){var t=e._subscribers,i=e._state;if(0!==t.length){for(var n=void 0,a=void 0,r=e._result,o=0;o<t.length;o+=3)n=t[o],a=t[o+i],n?O(i,n,a,r):a(r);e._subscribers.length=0}}function O(t,i,n,a){var r=e(n),o=void 0,s=void 0,d=!0;if(r){try{o=n(a)}catch(e){d=!1,s=e}if(i===o)return void M(i,new TypeError("A promises callback cannot return that same promise."))}else o=a;void 0!==i._state||(r&&d?L(i,o):!1===d?M(i,s):1===t?w(i,o):2===t&&M(i,o))}var B=0;function I(e){e[E]=B++,e._state=void 0,e._result=void 0,e._subscribers=[]}var P=function(){function e(e,t){this._instanceConstructor=e,this.promise=new e(R),this.promise[E]||I(this.promise),n(t)?(this.length=t.length,this._remaining=t.length,this._result=new Array(this.length),0===this.length?w(this.promise,this._result):(this.length=this.length||0,this._enumerate(t),0===this._remaining&&w(this.promise,this._result))):M(this.promise,new Error("Array Methods must be provided an Array"))}return e.prototype._enumerate=function(e){for(var t=0;void 0===this._state&&t<e.length;t++)this._eachEntry(e[t],t)},e.prototype._eachEntry=function(e,t){var i=this._instanceConstructor,n=i.resolve;if(n===A){var a=void 0,r=void 0,o=!1;try{a=e.then}catch(e){o=!0,r=e}if(a===b&&void 0!==e._state)this._settledAt(e._state,t,e._result);else if("function"!=typeof a)this._remaining--,this._result[t]=e;else if(i===x){var s=new i(R);o?M(s,r):T(s,e,a),this._willSettleAt(s,t)}else this._willSettleAt(new i((function(t){return t(e)})),t)}else this._willSettleAt(n(e),t)},e.prototype._settledAt=function(e,t,i){var n=this.promise;void 0===n._state&&(this._remaining--,2===e?M(n,i):this._result[t]=i),0===this._remaining&&w(n,this._result)},e.prototype._willSettleAt=function(e,t){var i=this;C(e,void 0,(function(e){return i._settledAt(1,t,e)}),(function(e){return i._settledAt(2,t,e)}))},e}(),x=function(){function t(e){this[E]=B++,this._result=this._state=void 0,this._subscribers=[],R!==e&&("function"!=typeof e&&function(){throw new TypeError("You must pass a resolver function as the first argument to the promise constructor")}(),this instanceof t?function(e,t){try{t((function(t){L(e,t)}),(function(t){M(e,t)}))}catch(t){M(e,t)}}(this,e):function(){throw new TypeError("Failed to construct 'Promise': Please use the 'new' operator, this object constructor cannot be called as a function.")}())}return t.prototype.catch=function(e){return this.then(null,e)},t.prototype.finally=function(t){var i=this.constructor;return e(t)?this.then((function(e){return i.resolve(t()).then((function(){return e}))}),(function(e){return i.resolve(t()).then((function(){throw e}))})):this.then(t,t)},t}();return x.prototype.then=b,x.all=function(e){return new P(this,e).promise},x.race=function(e){var t=this;return n(e)?new t((function(i,n){for(var a=e.length,r=0;r<a;r++)t.resolve(e[r]).then(i,n)})):new t((function(e,t){return t(new TypeError("You must pass an array to race."))}))},x.resolve=A,x.reject=function(e){var t=new this(R);return M(t,e),t},x._setScheduler=function(e){o=e},x._setAsap=function(e){s=e},x._asap=s,x.polyfill=function(){var e=void 0;if(void 0!==i)e=i;else if("undefined"!=typeof self)e=self;else try{e=Function("return this")()}catch(e){throw new Error("polyfill failed because global object is unavailable in this environment")}var t=e.Promise;if(t){var n=null;try{n=Object.prototype.toString.call(t.resolve())}catch(e){}if("[object Promise]"===n&&!t.cast)return}e.Promise=x},x.Promise=x,x},e.exports=n()}).call(this,i(22),i(23))},function(e,t){var i,n,a=e.exports={};function r(){throw new Error("setTimeout has not been defined")}function o(){throw new Error("clearTimeout has not been defined")}function s(e){if(i===setTimeout)return setTimeout(e,0);if((i===r||!i)&&setTimeout)return i=setTimeout,setTimeout(e,0);try{return i(e,0)}catch(t){try{return i.call(null,e,0)}catch(t){return i.call(this,e,0)}}}!function(){try{i="function"==typeof setTimeout?setTimeout:r}catch(e){i=r}try{n="function"==typeof clearTimeout?clearTimeout:o}catch(e){n=o}}();var d,_=[],c=!1,h=-1;function l(){c&&d&&(c=!1,d.length?_=d.concat(_):h=-1,_.length&&u())}function u(){if(!c){var e=s(l);c=!0;for(var t=_.length;t;){for(d=_,_=[];++h<t;)d&&d[h].run();h=-1,t=_.length}d=null,c=!1,function(e){if(n===clearTimeout)return clearTimeout(e);if((n===o||!n)&&clearTimeout)return n=clearTimeout,clearTimeout(e);try{n(e)}catch(t){try{return n.call(null,e)}catch(t){return n.call(this,e)}}}(e)}}function f(e,t){this.fun=e,this.array=t}function p(){}a.nextTick=function(e){var t=new Array(arguments.length-1);if(arguments.length>1)for(var i=1;i<arguments.length;i++)t[i-1]=arguments[i];_.push(new f(e,t)),1!==_.length||c||s(u)},f.prototype.run=function(){this.fun.apply(null,this.array)},a.title="browser",a.browser=!0,a.env={},a.argv=[],a.version="",a.versions={},a.on=p,a.addListener=p,a.once=p,a.off=p,a.removeListener=p,a.removeAllListeners=p,a.emit=p,a.prependListener=p,a.prependOnceListener=p,a.listeners=function(e){return[]},a.binding=function(e){throw new Error("process.binding is not supported")},a.cwd=function(){return"/"},a.chdir=function(e){throw new Error("process.chdir is not supported")},a.umask=function(){return 0}},function(e,t){var i;i=function(){return this}();try{i=i||new Function("return this")()}catch(e){"object"==typeof window&&(i=window)}e.exports=i},function(e,t,i){"use strict";i.r(t);var n=i(0),a=i(8),r=i(3),o=i(7),s=i(16),d=i(17),_=i(1),c=i(4),h=i(10);t.default=function(e){var t="PlayerEngineWorker",i=function(t,i){e.postMessage({msg:"logcat_callback",type:t,logcat:i})}.bind(void 0),l=null,u=null,f=null,p=null,m=!1,g=!1,v=0,y=0,S=!1;function b(){f&&(f.shutdown(),f.destroy(),f=null)}function A(){if(null==l||null==u)throw new r.a("Worker not initialized");if(p)throw new r.a("Transmuxer has been initialized");g||(!u.deferLoadAfterSourceOpen||m?((p=new d.a(l,u)).on(_.a.INIT_SEGMENT,(function(e,t){f.appendInitSegment(t)})),p.on(_.a.MEDIA_SEGMENT,(function(t,i){f.appendMediaSegment(i),e.postMessage({msg:"buffered_position_changed",buffered_position_milliseconds:i.info.endDts})})),p.on(_.a.LOADING_COMPLETE,(function(){f.endOfStream(),e.postMessage({msg:"player_event",event:c.a.LOADING_COMPLETE})})),p.on(_.a.RECOVERED_EARLY_EOF,(function(){e.postMessage({msg:"player_event",event:c.a.RECOVERED_EARLY_EOF})})),p.on(_.a.IO_ERROR,(function(t,i){e.postMessage({msg:"player_event",event:c.a.ERROR,error_type:h.b.NETWORK_ERROR,error_detail:t,info:i})})),p.on(_.a.DEMUX_ERROR,(function(t,i){e.postMessage({msg:"player_event",event:c.a.ERROR,error_type:h.b.MEDIA_ERROR,error_detail:t,info:i})})),p.on(_.a.MEDIA_INFO,(function(e){w(_.a.MEDIA_INFO,e)})),p.on(_.a.STATISTICS_INFO,(function(e){w(_.a.STATISTICS_INFO,e)})),p.on(_.a.RECOMMEND_SEEKPOINT,(function(t){!function(t){e.postMessage({msg:"transmuxing_event",event:_.a.RECOMMEND_SEEKPOINT,milliseconds:t})}(t)})),p.on(_.a.METADATA_ARRIVED,(function(e){M(c.a.METADATA_ARRIVED,e)})),p.on(_.a.SCRIPTDATA_ARRIVED,(function(e){M(c.a.SCRIPTDATA_ARRIVED,e)})),p.on(_.a.TIMED_ID3_METADATA_ARRIVED,(function(e){M(c.a.TIMED_ID3_METADATA_ARRIVED,e)})),p.on(_.a.SYNCHRONOUS_KLV_METADATA_ARRIVED,(function(e){M(c.a.SYNCHRONOUS_KLV_METADATA_ARRIVED,e)})),p.on(_.a.ASYNCHRONOUS_KLV_METADATA_ARRIVED,(function(e){M(c.a.ASYNCHRONOUS_KLV_METADATA_ARRIVED,e)})),p.on(_.a.SMPTE2038_METADATA_ARRIVED,(function(e){M(c.a.SMPTE2038_METADATA_ARRIVED,e)})),p.on(_.a.SCTE35_METADATA_ARRIVED,(function(e){M(c.a.SCTE35_METADATA_ARRIVED,e)})),p.on(_.a.PES_PRIVATE_DATA_DESCRIPTOR,(function(e){M(c.a.PES_PRIVATE_DATA_DESCRIPTOR,e)})),p.on(_.a.PES_PRIVATE_DATA_ARRIVED,(function(e){M(c.a.PES_PRIVATE_DATA_ARRIVED,e)})),p.open()):g=!0)}function E(){f&&f.flush(),p&&(p.close(),p.destroy(),p=null)}function R(){m=!0,g&&(g=!1,A())}function T(){e.postMessage({msg:"mse_event",event:o.a.UPDATE_END})}function L(){n.a.v(t,"MSE SourceBuffer is full, report to main thread"),e.postMessage({msg:"mse_event",event:o.a.BUFFER_FULL})}function k(t){e.postMessage({msg:"player_event",event:c.a.ERROR,error_type:h.b.MEDIA_ERROR,error_detail:h.b.MEDIA_MSE_ERROR,info:t})}function w(t,i){e.postMessage({msg:"transmuxing_event",event:t,info:i})}function M(t,i){e.postMessage({msg:"player_event",event:t,extraData:i})}e.addEventListener("message",(function(r){if(!S){var d=r.data;switch(d.cmd){case"logging_config":var _=d;a.a.applyConfig(_.logging_config),!0===_.logging_config.enableCallback?a.a.addLogListener(i):a.a.removeLogListener(i);break;case"init":l=(_=d).media_data_source,u=_.config;break;case"destroy":!function(){p&&E();f&&b();S=!0,e.postMessage({msg:"destroyed"})}();break;case"initialize_mse":!function(){n.a.v(t,"Initializing MediaSource in DedicatedWorker"),(f=new s.a(u)).on(o.a.SOURCE_OPEN,R.bind(this)),f.on(o.a.UPDATE_END,T.bind(this)),f.on(o.a.BUFFER_FULL,L.bind(this)),f.on(o.a.ERROR,k.bind(this)),f.initialize({getCurrentTime:function(){return v},getReadyState:function(){return y}});var i=f.getHandle();e.postMessage({msg:"mse_init",handle:i},[i])}();break;case"shutdown_mse":b();break;case"load":A();break;case"unload":E();break;case"unbuffered_seek":_=d;f.flush(),p.seek(_.milliseconds);break;case"timeupdate":v=(_=d).current_time;break;case"readystatechange":y=(_=d).ready_state;break;case"pause_transmuxer":p.pause();break;case"resume_transmuxer":p.resume()}}}))}},function(e,t,i){"use strict";i.r(t);var n=i(15),a=i(14),r={enableWorker:!1,enableWorkerForMSE:!1,enableStashBuffer:!0,stashInitialSize:void 0,isLive:!1,liveBufferLatencyChasing:!1,liveBufferLatencyChasingOnPaused:!1,liveBufferLatencyMaxLatency:1.5,liveBufferLatencyMinRemain:.5,liveSync:!1,liveSyncMaxLatency:1.2,liveSyncTargetLatency:.8,liveSyncPlaybackRate:1.2,lazyLoad:!0,lazyLoadMaxDuration:180,lazyLoadRecoverDuration:30,deferLoadAfterSourceOpen:!0,autoCleanupMaxBackwardDuration:180,autoCleanupMinBackwardDuration:120,statisticsInfoReportInterval:600,fixAudioTimestampGap:!0,accurateSeek:!1,seekType:"range",seekParamStart:"bstart",seekParamEnd:"bend",rangeLoadZeroStart:!1,customSeekHandler:void 0,reuseRedirectedURL:!1,headers:void 0,customLoader:void 0};function o(){return Object.assign({},r)}var s=function(){function e(){}return e.supportMSEH264Playback=function(){var e=self.MediaSource&&self.MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E,mp4a.40.2"'),t=self.ManagedMediaSource&&self.ManagedMediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E,mp4a.40.2"');return e||t},e.supportMSEH265Playback=function(){var e=self.MediaSource&&self.MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L93.B0"'),t=self.ManagedMediaSource&&self.ManagedMediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L93.B0"');return e||t},e.supportNetworkStreamIO=function(){var e=new a.a({},o()),t=e.loaderType;return e.destroy(),"fetch-stream-loader"==t||"xhr-moz-chunked-loader"==t},e.getNetworkLoaderTypeName=function(){var e=new a.a({},o()),t=e.loaderType;return e.destroy(),t},e.supportNativeMediaPlayback=function(t){null==e.videoElement&&(e.videoElement=window.document.createElement("video"));var i=e.videoElement.canPlayType(t);return"probably"===i||"maybe"==i},e.getFeatureList=function(){var t={msePlayback:!1,mseLivePlayback:!1,mseH265Playback:!1,networkStreamIO:!1,networkLoaderName:"",nativeMP4H264Playback:!1,nativeMP4H265Playback:!1,nativeWebmVP8Playback:!1,nativeWebmVP9Playback:!1};return t.msePlayback=e.supportMSEH264Playback(),t.networkStreamIO=e.supportNetworkStreamIO(),t.networkLoaderName=e.getNetworkLoaderTypeName(),t.mseLivePlayback=t.msePlayback&&t.networkStreamIO,t.mseH265Playback=e.supportMSEH265Playback(),t.nativeMP4H264Playback=e.supportNativeMediaPlayback('video/mp4; codecs="avc1.42001E, mp4a.40.2"'),t.nativeMP4H265Playback=e.supportNativeMediaPlayback('video/mp4; codecs="hvc1.1.6.L93.B0"'),t.nativeWebmVP8Playback=e.supportNativeMediaPlayback('video/webm; codecs="vp8.0, vorbis"'),t.nativeWebmVP9Playback=e.supportNativeMediaPlayback('video/webm; codecs="vp9"'),t},e}(),d=i(2),_=i(0),c=i(9),h=i.n(c),l=i(16),u=i(4),f=i(17),p=i(7),m=i(10),g=i(3),v=i(1),y=i(5),S=i(11),b=function(){function e(e,t,i){this.TAG="SeekingHandler",this._config=null,this._media_element=null,this._always_seek_keyframe=!1,this._on_unbuffered_seek=null,this._request_set_current_time=!1,this._seek_request_record_clocktime=null,this._idr_sample_list=new S.a,this.e=null,this._config=e,this._media_element=t,this._on_unbuffered_seek=i,this.e={onMediaSeeking:this._onMediaSeeking.bind(this)};var n=y.a.chrome&&(y.a.version.major<50||50===y.a.version.major&&y.a.version.build<2661);this._always_seek_keyframe=!!(n||y.a.msedge||y.a.msie),this._always_seek_keyframe&&(this._config.accurateSeek=!1),this._media_element.addEventListener("seeking",this.e.onMediaSeeking)}return e.prototype.destroy=function(){this._idr_sample_list.clear(),this._idr_sample_list=null,this._media_element.removeEventListener("seeking",this.e.onMediaSeeking),this._media_element=null,this._on_unbuffered_seek=null},e.prototype.seek=function(e){var t=this._isPositionBuffered(e),i=!1;if(e<1&&this._media_element.buffered.length>0){var n=this._media_element.buffered.start(0);(n<1&&e<n||y.a.safari)&&(i=!0,e=y.a.safari?.1:n)}if(i)this.directSeek(e);else if(t)if(this._always_seek_keyframe){var a=this._getNearestKeyframe(Math.floor(1e3*e));null!=a&&(e=a.dts/1e3),this.directSeek(e)}else this.directSeek(e);else this._idr_sample_list.clear(),this._on_unbuffered_seek(Math.floor(1e3*e)),this._config.accurateSeek&&this.directSeek(e)},e.prototype.directSeek=function(e){this._request_set_current_time=!0,this._media_element.currentTime=e},e.prototype.appendSyncPoints=function(e){this._idr_sample_list.appendArray(e)},e.prototype._onMediaSeeking=function(t){if(this._request_set_current_time)this._request_set_current_time=!1;else{var i=this._media_element.currentTime,n=this._media_element.buffered;if(i<1&&n.length>0){var a=n.start(0);if(a<1&&i<a||y.a.safari){var r=y.a.safari?.1:a;return void this.directSeek(r)}}if(this._isPositionBuffered(i)){if(this._always_seek_keyframe){var o=this._getNearestKeyframe(Math.floor(1e3*i));null!=o&&(i=o.dts/1e3,this.directSeek(i))}}else this._seek_request_record_clocktime=e._getClockTime(),window.setTimeout(this._pollAndApplyUnbufferedSeek.bind(this),50)}},e.prototype._pollAndApplyUnbufferedSeek=function(){if(null!=this._seek_request_record_clocktime)if(this._seek_request_record_clocktime<=e._getClockTime()-100){var t=this._media_element.currentTime;this._seek_request_record_clocktime=null,this._isPositionBuffered(t)||(this._idr_sample_list.clear(),this._on_unbuffered_seek(Math.floor(1e3*t)),this._config.accurateSeek&&this.directSeek(t))}else window.setTimeout(this._pollAndApplyUnbufferedSeek.bind(this),50)},e.prototype._isPositionBuffered=function(e){for(var t=this._media_element.buffered,i=0;i<t.length;i++){var n=t.start(i),a=t.end(i);if(e>=n&&e<a)return!0}return!1},e.prototype._getNearestKeyframe=function(e){return this._idr_sample_list.getLastSyncPointBeforeDts(e)},e._getClockTime=function(){return self.performance&&self.performance.now?self.performance.now():Date.now()},e}(),A=function(){function e(e,t,i,n){this.TAG="LoadingController",this._config=null,this._media_element=null,this._on_pause_transmuxer=null,this._on_resume_transmuxer=null,this._paused=!1,this.e=null,this._config=e,this._media_element=t,this._on_pause_transmuxer=i,this._on_resume_transmuxer=n,this.e={onMediaTimeUpdate:this._onMediaTimeUpdate.bind(this)}}return e.prototype.destroy=function(){this._media_element.removeEventListener("timeupdate",this.e.onMediaTimeUpdate),this.e=null,this._media_element=null,this._config=null,this._on_pause_transmuxer=null,this._on_resume_transmuxer=null},e.prototype.notifyBufferedPositionChanged=function(e){!this._config.isLive&&this._config.lazyLoad&&(null==e?this._suspendTransmuxerIfNeeded():this._suspendTransmuxerIfBufferedPositionExceeded(e))},e.prototype._onMediaTimeUpdate=function(e){this._paused&&this._resumeTransmuxerIfNeeded()},e.prototype._suspendTransmuxerIfNeeded=function(){for(var e=this._media_element.buffered,t=this._media_element.currentTime,i=0,n=0;n<e.length;n++){var a=e.start(n),r=e.end(n);if(a<=t&&t<r){i=r;break}}i>0&&this._suspendTransmuxerIfBufferedPositionExceeded(i)},e.prototype._suspendTransmuxerIfBufferedPositionExceeded=function(e){e>=this._media_element.currentTime+this._config.lazyLoadMaxDuration&&!this._paused&&(_.a.v(this.TAG,"Maximum buffering duration exceeded, suspend transmuxing task"),this.suspendTransmuxer(),this._media_element.addEventListener("timeupdate",this.e.onMediaTimeUpdate))},e.prototype.suspendTransmuxer=function(){this._paused=!0,this._on_pause_transmuxer()},e.prototype._resumeTransmuxerIfNeeded=function(){for(var e=this._media_element.buffered,t=this._media_element.currentTime,i=this._config.lazyLoadRecoverDuration,n=!1,a=0;a<e.length;a++){var r=e.start(a),o=e.end(a);if(t>=r&&t<o){t>=o-i&&(n=!0);break}}n&&(_.a.v(this.TAG,"Continue loading from paused position"),this.resumeTransmuxer(),this._media_element.removeEventListener("timeupdate",this.e.onMediaTimeUpdate))},e.prototype.resumeTransmuxer=function(){this._paused=!1,this._on_resume_transmuxer()},e}(),E=function(){function e(e,t){this.TAG="StartupStallJumper",this._media_element=null,this._on_direct_seek=null,this._canplay_received=!1,this.e=null,this._media_element=e,this._on_direct_seek=t,this.e={onMediaCanPlay:this._onMediaCanPlay.bind(this),onMediaStalled:this._onMediaStalled.bind(this),onMediaProgress:this._onMediaProgress.bind(this)},this._media_element.addEventListener("canplay",this.e.onMediaCanPlay),this._media_element.addEventListener("stalled",this.e.onMediaStalled),this._media_element.addEventListener("progress",this.e.onMediaProgress)}return e.prototype.destroy=function(){this._media_element.removeEventListener("canplay",this.e.onMediaCanPlay),this._media_element.removeEventListener("stalled",this.e.onMediaStalled),this._media_element.removeEventListener("progress",this.e.onMediaProgress),this._media_element=null,this._on_direct_seek=null},e.prototype._onMediaCanPlay=function(e){this._canplay_received=!0,this._media_element.removeEventListener("canplay",this.e.onMediaCanPlay)},e.prototype._onMediaStalled=function(e){this._detectAndFixStuckPlayback(!0)},e.prototype._onMediaProgress=function(e){this._detectAndFixStuckPlayback()},e.prototype._detectAndFixStuckPlayback=function(e){var t=this._media_element,i=t.buffered;e||!this._canplay_received||t.readyState<2?i.length>0&&t.currentTime<i.start(0)&&(_.a.w(this.TAG,"Playback seems stuck at ".concat(t.currentTime,", seek to ").concat(i.start(0))),this._on_direct_seek(i.start(0)),this._media_element.removeEventListener("progress",this.e.onMediaProgress)):this._media_element.removeEventListener("progress",this.e.onMediaProgress)},e}(),R=function(){function e(e,t,i){this._config=null,this._media_element=null,this._on_direct_seek=null,this._config=e,this._media_element=t,this._on_direct_seek=i}return e.prototype.destroy=function(){this._on_direct_seek=null,this._media_element=null,this._config=null},e.prototype.notifyBufferedRangeUpdate=function(){this._chaseLiveLatency()},e.prototype._chaseLiveLatency=function(){var e=this._media_element.buffered,t=this._media_element.currentTime,i=this._media_element.paused;if(this._config.isLive&&this._config.liveBufferLatencyChasing&&0!=e.length&&(this._config.liveBufferLatencyChasingOnPaused||!i)){var n=e.end(e.length-1);if(n>this._config.liveBufferLatencyMaxLatency&&n-t>this._config.liveBufferLatencyMaxLatency){var a=n-this._config.liveBufferLatencyMinRemain;this._on_direct_seek(a)}}},e}(),T=function(){function e(e,t){this._config=null,this._media_element=null,this.e=null,this._config=e,this._media_element=t,this.e={onMediaTimeUpdate:this._onMediaTimeUpdate.bind(this)},this._media_element.addEventListener("timeupdate",this.e.onMediaTimeUpdate)}return e.prototype.destroy=function(){this._media_element.removeEventListener("timeupdate",this.e.onMediaTimeUpdate),this._media_element=null,this._config=null},e.prototype._onMediaTimeUpdate=function(e){if(this._config.isLive&&this._config.liveSync){var t=this._getCurrentLatency();if(t>this._config.liveSyncMaxLatency){var i=Math.min(2,Math.max(1,this._config.liveSyncPlaybackRate));this._media_element.playbackRate=i}else t>this._config.liveSyncTargetLatency||1!==this._media_element.playbackRate&&0!==this._media_element.playbackRate&&(this._media_element.playbackRate=1)}},e.prototype._getCurrentLatency=function(){if(!this._media_element)return 0;var e=this._media_element.buffered,t=this._media_element.currentTime;return 0==e.length?0:e.end(e.length-1)-t},e}(),L=function(){function e(e,t){this.TAG="PlayerEngineMainThread",this._emitter=new c,this._media_element=null,this._mse_controller=null,this._transmuxer=null,this._pending_seek_time=null,this._seeking_handler=null,this._loading_controller=null,this._startup_stall_jumper=null,this._live_latency_chaser=null,this._live_latency_synchronizer=null,this._mse_source_opened=!1,this._has_pending_load=!1,this._loaded_metadata_received=!1,this._media_info=null,this._statistics_info=null,this.e=null,this._media_data_source=e,this._config=o(),"object"==typeof t&&Object.assign(this._config,t),!0===e.isLive&&(this._config.isLive=!0),this.e={onMediaLoadedMetadata:this._onMediaLoadedMetadata.bind(this)}}return e.prototype.destroy=function(){this._emitter.emit(u.a.DESTROYING),this._transmuxer&&this.unload(),this._media_element&&this.detachMediaElement(),this.e=null,this._media_data_source=null,this._emitter.removeAllListeners(),this._emitter=null},e.prototype.on=function(e,t){var i=this;this._emitter.addListener(e,t),e===u.a.MEDIA_INFO&&this._media_info?Promise.resolve().then((function(){return i._emitter.emit(u.a.MEDIA_INFO,i.mediaInfo)})):e==u.a.STATISTICS_INFO&&this._statistics_info&&Promise.resolve().then((function(){return i._emitter.emit(u.a.STATISTICS_INFO,i.statisticsInfo)}))},e.prototype.off=function(e,t){this._emitter.removeListener(e,t)},e.prototype.attachMediaElement=function(e){var t=this;this._media_element=e,e.src="",e.removeAttribute("src"),e.srcObject=null,e.load(),e.addEventListener("loadedmetadata",this.e.onMediaLoadedMetadata),this._mse_controller=new l.a(this._config),this._mse_controller.on(p.a.UPDATE_END,this._onMSEUpdateEnd.bind(this)),this._mse_controller.on(p.a.BUFFER_FULL,this._onMSEBufferFull.bind(this)),this._mse_controller.on(p.a.SOURCE_OPEN,this._onMSESourceOpen.bind(this)),this._mse_controller.on(p.a.ERROR,this._onMSEError.bind(this)),this._mse_controller.on(p.a.START_STREAMING,this._onMSEStartStreaming.bind(this)),this._mse_controller.on(p.a.END_STREAMING,this._onMSEEndStreaming.bind(this)),this._mse_controller.initialize({getCurrentTime:function(){return t._media_element.currentTime},getReadyState:function(){return t._media_element.readyState}}),this._mse_controller.isManagedMediaSource()?(e.disableRemotePlayback=!0,e.srcObject=this._mse_controller.getObject()):e.src=this._mse_controller.getObjectURL()},e.prototype.detachMediaElement=function(){this._media_element&&(this._mse_controller.shutdown(),this._media_element.removeEventListener("loadedmetadata",this.e.onMediaLoadedMetadata),this._media_element.src="",this._media_element.removeAttribute("src"),this._media_element.srcObject=null,this._media_element.load(),this._media_element=null,this._mse_controller.revokeObjectURL()),this._mse_controller&&(this._mse_controller.destroy(),this._mse_controller=null)},e.prototype.load=function(){var e=this;if(!this._media_element)throw new g.a("HTMLMediaElement must be attached before load()!");if(this._transmuxer)throw new g.a("load() has been called, please call unload() first!");this._has_pending_load||(!this._config.deferLoadAfterSourceOpen||this._mse_source_opened?(this._transmuxer=new f.a(this._media_data_source,this._config),this._transmuxer.on(v.a.INIT_SEGMENT,(function(t,i){e._mse_controller.appendInitSegment(i)})),this._transmuxer.on(v.a.MEDIA_SEGMENT,(function(t,i){e._mse_controller.appendMediaSegment(i),!e._config.isLive&&"video"===t&&i.data&&i.data.byteLength>0&&"info"in i&&e._seeking_handler.appendSyncPoints(i.info.syncPoints),e._loading_controller.notifyBufferedPositionChanged(i.info.endDts/1e3)})),this._transmuxer.on(v.a.LOADING_COMPLETE,(function(){e._mse_controller.endOfStream(),e._emitter.emit(u.a.LOADING_COMPLETE)})),this._transmuxer.on(v.a.RECOVERED_EARLY_EOF,(function(){e._emitter.emit(u.a.RECOVERED_EARLY_EOF)})),this._transmuxer.on(v.a.IO_ERROR,(function(t,i){e._emitter.emit(u.a.ERROR,m.b.NETWORK_ERROR,t,i)})),this._transmuxer.on(v.a.DEMUX_ERROR,(function(t,i){e._emitter.emit(u.a.ERROR,m.b.MEDIA_ERROR,t,i)})),this._transmuxer.on(v.a.MEDIA_INFO,(function(t){e._media_info=t,e._emitter.emit(u.a.MEDIA_INFO,Object.assign({},t))})),this._transmuxer.on(v.a.STATISTICS_INFO,(function(t){e._statistics_info=e._fillStatisticsInfo(t),e._emitter.emit(u.a.STATISTICS_INFO,Object.assign({},t))})),this._transmuxer.on(v.a.RECOMMEND_SEEKPOINT,(function(t){e._media_element&&!e._config.accurateSeek&&e._seeking_handler.directSeek(t/1e3)})),this._transmuxer.on(v.a.METADATA_ARRIVED,(function(t){e._emitter.emit(u.a.METADATA_ARRIVED,t)})),this._transmuxer.on(v.a.SCRIPTDATA_ARRIVED,(function(t){e._emitter.emit(u.a.SCRIPTDATA_ARRIVED,t)})),this._transmuxer.on(v.a.TIMED_ID3_METADATA_ARRIVED,(function(t){e._emitter.emit(u.a.TIMED_ID3_METADATA_ARRIVED,t)})),this._transmuxer.on(v.a.SYNCHRONOUS_KLV_METADATA_ARRIVED,(function(t){e._emitter.emit(u.a.SYNCHRONOUS_KLV_METADATA_ARRIVED,t)})),this._transmuxer.on(v.a.ASYNCHRONOUS_KLV_METADATA_ARRIVED,(function(t){e._emitter.emit(u.a.ASYNCHRONOUS_KLV_METADATA_ARRIVED,t)})),this._transmuxer.on(v.a.SMPTE2038_METADATA_ARRIVED,(function(t){e._emitter.emit(u.a.SMPTE2038_METADATA_ARRIVED,t)})),this._transmuxer.on(v.a.SCTE35_METADATA_ARRIVED,(function(t){e._emitter.emit(u.a.SCTE35_METADATA_ARRIVED,t)})),this._transmuxer.on(v.a.PES_PRIVATE_DATA_DESCRIPTOR,(function(t){e._emitter.emit(u.a.PES_PRIVATE_DATA_DESCRIPTOR,t)})),this._transmuxer.on(v.a.PES_PRIVATE_DATA_ARRIVED,(function(t){e._emitter.emit(u.a.PES_PRIVATE_DATA_ARRIVED,t)})),this._seeking_handler=new b(this._config,this._media_element,this._onRequiredUnbufferedSeek.bind(this)),this._loading_controller=new A(this._config,this._media_element,this._onRequestPauseTransmuxer.bind(this),this._onRequestResumeTransmuxer.bind(this)),this._startup_stall_jumper=new E(this._media_element,this._onRequestDirectSeek.bind(this)),this._config.isLive&&this._config.liveBufferLatencyChasing&&(this._live_latency_chaser=new R(this._config,this._media_element,this._onRequestDirectSeek.bind(this))),this._config.isLive&&this._config.liveSync&&(this._live_latency_synchronizer=new T(this._config,this._media_element)),this._media_element.readyState>0&&this._seeking_handler.directSeek(0),this._transmuxer.open()):this._has_pending_load=!0)},e.prototype.unload=function(){var e,t,i,n,a,r,o,s,d;null===(e=this._media_element)||void 0===e||e.pause(),null===(t=this._live_latency_synchronizer)||void 0===t||t.destroy(),this._live_latency_synchronizer=null,null===(i=this._live_latency_chaser)||void 0===i||i.destroy(),this._live_latency_chaser=null,null===(n=this._startup_stall_jumper)||void 0===n||n.destroy(),this._startup_stall_jumper=null,null===(a=this._loading_controller)||void 0===a||a.destroy(),this._loading_controller=null,null===(r=this._seeking_handler)||void 0===r||r.destroy(),this._seeking_handler=null,null===(o=this._mse_controller)||void 0===o||o.flush(),null===(s=this._transmuxer)||void 0===s||s.close(),null===(d=this._transmuxer)||void 0===d||d.destroy(),this._transmuxer=null},e.prototype.play=function(){return this._media_element.play()},e.prototype.pause=function(){this._media_element.pause()},e.prototype.seek=function(e){this._media_element&&this._seeking_handler?this._seeking_handler.seek(e):this._pending_seek_time=e},Object.defineProperty(e.prototype,"mediaInfo",{get:function(){return Object.assign({},this._media_info)},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"statisticsInfo",{get:function(){return Object.assign({},this._statistics_info)},enumerable:!1,configurable:!0}),e.prototype._onMSESourceOpen=function(){this._mse_source_opened=!0,this._has_pending_load&&(this._has_pending_load=!1,this.load())},e.prototype._onMSEUpdateEnd=function(){this._config.isLive&&this._config.liveBufferLatencyChasing&&this._live_latency_chaser&&this._live_latency_chaser.notifyBufferedRangeUpdate(),this._loading_controller.notifyBufferedPositionChanged()},e.prototype._onMSEBufferFull=function(){_.a.v(this.TAG,"MSE SourceBuffer is full, suspend transmuxing task"),this._loading_controller.suspendTransmuxer()},e.prototype._onMSEError=function(e){this._emitter.emit(u.a.ERROR,m.b.MEDIA_ERROR,m.a.MEDIA_MSE_ERROR,e)},e.prototype._onMSEStartStreaming=function(){this._loaded_metadata_received&&(this._config.isLive||(_.a.v(this.TAG,"Resume transmuxing task due to ManagedMediaSource onStartStreaming"),this._loading_controller.resumeTransmuxer()))},e.prototype._onMSEEndStreaming=function(){this._config.isLive||(_.a.v(this.TAG,"Suspend transmuxing task due to ManagedMediaSource onEndStreaming"),this._loading_controller.suspendTransmuxer())},e.prototype._onMediaLoadedMetadata=function(e){this._loaded_metadata_received=!0,null!=this._pending_seek_time&&(this._seeking_handler.seek(this._pending_seek_time),this._pending_seek_time=null)},e.prototype._onRequestDirectSeek=function(e){this._seeking_handler.directSeek(e)},e.prototype._onRequiredUnbufferedSeek=function(e){this._mse_controller.flush(),this._transmuxer.seek(e)},e.prototype._onRequestPauseTransmuxer=function(){this._transmuxer.pause()},e.prototype._onRequestResumeTransmuxer=function(){this._transmuxer.resume()},e.prototype._fillStatisticsInfo=function(e){if(e.playerType="MSEPlayer",!(this._media_element instanceof HTMLVideoElement))return e;var t=!0,i=0,n=0;if(this._media_element.getVideoPlaybackQuality){var a=this._media_element.getVideoPlaybackQuality();i=a.totalVideoFrames,n=a.droppedVideoFrames}else null!=this._media_element.webkitDecodedFrameCount?(i=this._media_element.webkitDecodedFrameCount,n=this._media_element.webkitDroppedFrameCount):t=!1;return t&&(e.decodedFrames=i,e.droppedFrames=n),e},e}(),k=i(18),w=i(8),M=function(){function e(e,t){this.TAG="PlayerEngineDedicatedThread",this._emitter=new c,this._media_element=null,this._worker_destroying=!1,this._seeking_handler=null,this._loading_controller=null,this._startup_stall_jumper=null,this._live_latency_chaser=null,this._live_latency_synchronizer=null,this._pending_seek_time=null,this._media_info=null,this._statistics_info=null,this.e=null,this._media_data_source=e,this._config=o(),"object"==typeof t&&Object.assign(this._config,t),!0===e.isLive&&(this._config.isLive=!0),this.e={onLoggingConfigChanged:this._onLoggingConfigChanged.bind(this),onMediaLoadedMetadata:this._onMediaLoadedMetadata.bind(this),onMediaTimeUpdate:this._onMediaTimeUpdate.bind(this),onMediaReadyStateChanged:this._onMediaReadyStateChange.bind(this)},w.a.registerListener(this.e.onLoggingConfigChanged),this._worker=k(24,{all:!0}),this._worker.addEventListener("message",this._onWorkerMessage.bind(this)),this._worker.postMessage({cmd:"init",media_data_source:this._media_data_source,config:this._config}),this._worker.postMessage({cmd:"logging_config",logging_config:w.a.getConfig()})}return e.isSupported=function(){return!!self.Worker&&(!(!self.MediaSource||!("canConstructInDedicatedWorker"in self.MediaSource)||!0!==self.MediaSource.canConstructInDedicatedWorker)||!(!self.ManagedMediaSource||!("canConstructInDedicatedWorker"in self.ManagedMediaSource)||!0!==self.ManagedMediaSource.canConstructInDedicatedWorker))},e.prototype.destroy=function(){this._emitter.emit(u.a.DESTROYING),this.unload(),this.detachMediaElement(),this._worker_destroying=!0,this._worker.postMessage({cmd:"destroy"}),w.a.removeListener(this.e.onLoggingConfigChanged),this.e=null,this._media_data_source=null,this._emitter.removeAllListeners(),this._emitter=null},e.prototype.on=function(e,t){var i=this;this._emitter.addListener(e,t),e===u.a.MEDIA_INFO&&this._media_info?Promise.resolve().then((function(){return i._emitter.emit(u.a.MEDIA_INFO,i.mediaInfo)})):e==u.a.STATISTICS_INFO&&this._statistics_info&&Promise.resolve().then((function(){return i._emitter.emit(u.a.STATISTICS_INFO,i.statisticsInfo)}))},e.prototype.off=function(e,t){this._emitter.removeListener(e,t)},e.prototype.attachMediaElement=function(e){this._media_element=e,this._media_element.src="",this._media_element.removeAttribute("src"),this._media_element.srcObject=null,this._media_element.load(),this._media_element.addEventListener("loadedmetadata",this.e.onMediaLoadedMetadata),this._media_element.addEventListener("timeupdate",this.e.onMediaTimeUpdate),this._media_element.addEventListener("readystatechange",this.e.onMediaReadyStateChanged),this._worker.postMessage({cmd:"initialize_mse"})},e.prototype.detachMediaElement=function(){this._worker.postMessage({cmd:"shutdown_mse"}),this._media_element&&(this._media_element.removeEventListener("loadedmetadata",this.e.onMediaLoadedMetadata),this._media_element.removeEventListener("timeupdate",this.e.onMediaTimeUpdate),this._media_element.removeEventListener("readystatechange",this.e.onMediaReadyStateChanged),this._media_element.src="",this._media_element.removeAttribute("src"),this._media_element.srcObject=null,this._media_element.load(),this._media_element=null)},e.prototype.load=function(){this._worker.postMessage({cmd:"load"}),this._seeking_handler=new b(this._config,this._media_element,this._onRequiredUnbufferedSeek.bind(this)),this._loading_controller=new A(this._config,this._media_element,this._onRequestPauseTransmuxer.bind(this),this._onRequestResumeTransmuxer.bind(this)),this._startup_stall_jumper=new E(this._media_element,this._onRequestDirectSeek.bind(this)),this._config.isLive&&this._config.liveBufferLatencyChasing&&(this._live_latency_chaser=new R(this._config,this._media_element,this._onRequestDirectSeek.bind(this))),this._config.isLive&&this._config.liveSync&&(this._live_latency_synchronizer=new T(this._config,this._media_element)),this._media_element.readyState>0&&this._seeking_handler.directSeek(0)},e.prototype.unload=function(){var e,t,i,n,a,r;null===(e=this._media_element)||void 0===e||e.pause(),this._worker.postMessage({cmd:"unload"}),null===(t=this._live_latency_synchronizer)||void 0===t||t.destroy(),this._live_latency_synchronizer=null,null===(i=this._live_latency_chaser)||void 0===i||i.destroy(),this._live_latency_chaser=null,null===(n=this._startup_stall_jumper)||void 0===n||n.destroy(),this._startup_stall_jumper=null,null===(a=this._loading_controller)||void 0===a||a.destroy(),this._loading_controller=null,null===(r=this._seeking_handler)||void 0===r||r.destroy(),this._seeking_handler=null},e.prototype.play=function(){return this._media_element.play()},e.prototype.pause=function(){this._media_element.pause()},e.prototype.seek=function(e){this._media_element&&this._seeking_handler?this._seeking_handler.seek(e):this._pending_seek_time=e},Object.defineProperty(e.prototype,"mediaInfo",{get:function(){return Object.assign({},this._media_info)},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"statisticsInfo",{get:function(){return Object.assign({},this._statistics_info)},enumerable:!1,configurable:!0}),e.prototype._onLoggingConfigChanged=function(e){var t;null===(t=this._worker)||void 0===t||t.postMessage({cmd:"logging_config",logging_config:e})},e.prototype._onMSEUpdateEnd=function(){this._config.isLive&&this._config.liveBufferLatencyChasing&&this._live_latency_chaser&&this._live_latency_chaser.notifyBufferedRangeUpdate(),this._loading_controller.notifyBufferedPositionChanged()},e.prototype._onMSEBufferFull=function(){_.a.v(this.TAG,"MSE SourceBuffer is full, suspend transmuxing task"),this._loading_controller.suspendTransmuxer()},e.prototype._onMediaLoadedMetadata=function(e){null!=this._pending_seek_time&&(this._seeking_handler.seek(this._pending_seek_time),this._pending_seek_time=null)},e.prototype._onRequestDirectSeek=function(e){this._seeking_handler.directSeek(e)},e.prototype._onRequiredUnbufferedSeek=function(e){this._worker.postMessage({cmd:"unbuffered_seek",milliseconds:e})},e.prototype._onRequestPauseTransmuxer=function(){this._worker.postMessage({cmd:"pause_transmuxer"})},e.prototype._onRequestResumeTransmuxer=function(){this._worker.postMessage({cmd:"resume_transmuxer"})},e.prototype._onMediaTimeUpdate=function(e){this._worker.postMessage({cmd:"timeupdate",current_time:e.target.currentTime})},e.prototype._onMediaReadyStateChange=function(e){this._worker.postMessage({cmd:"readystatechange",ready_state:e.target.readyState})},e.prototype._onWorkerMessage=function(e){var t,i=e.data,n=i.msg;if("destroyed"==n||this._worker_destroying)return this._worker_destroying=!1,null===(t=this._worker)||void 0===t||t.terminate(),void(this._worker=null);switch(n){case"mse_init":var a=i;"ManagedMediaSource"in self&&!("MediaSource"in self)&&(this._media_element.disableRemotePlayback=!0),this._media_element.srcObject=a.handle;break;case"mse_event":(a=i).event==p.a.UPDATE_END?this._onMSEUpdateEnd():a.event==p.a.BUFFER_FULL&&this._onMSEBufferFull();break;case"transmuxing_event":if((a=i).event==v.a.MEDIA_INFO){var r=i;this._media_info=r.info,this._emitter.emit(u.a.MEDIA_INFO,Object.assign({},r.info))}else if(a.event==v.a.STATISTICS_INFO){var o=i;this._statistics_info=this._fillStatisticsInfo(o.info),this._emitter.emit(u.a.STATISTICS_INFO,Object.assign({},o.info))}else if(a.event==v.a.RECOMMEND_SEEKPOINT){var s=i;this._media_element&&!this._config.accurateSeek&&this._seeking_handler.directSeek(s.milliseconds/1e3)}break;case"player_event":if((a=i).event==u.a.ERROR){var d=i;this._emitter.emit(u.a.ERROR,d.error_type,d.error_detail,d.info)}else if("extraData"in a){var c=i;this._emitter.emit(c.event,c.extraData)}break;case"logcat_callback":a=i;_.a.emitter.emit("log",a.type,a.logcat);break;case"buffered_position_changed":a=i;this._loading_controller.notifyBufferedPositionChanged(a.buffered_position_milliseconds/1e3)}},e.prototype._fillStatisticsInfo=function(e){if(e.playerType="MSEPlayer",!(this._media_element instanceof HTMLVideoElement))return e;var t=!0,i=0,n=0;if(this._media_element.getVideoPlaybackQuality){var a=this._media_element.getVideoPlaybackQuality();i=a.totalVideoFrames,n=a.droppedVideoFrames}else null!=this._media_element.webkitDecodedFrameCount?(i=this._media_element.webkitDecodedFrameCount,n=this._media_element.webkitDroppedFrameCount):t=!1;return t&&(e.decodedFrames=i,e.droppedFrames=n),e},e}(),C=function(){function e(e,t){this.TAG="MSEPlayer",this._type="MSEPlayer",this._media_element=null,this._player_engine=null;var i=e.type.toLowerCase();if("mse"!==i&&"mpegts"!==i&&"m2ts"!==i&&"flv"!==i)throw new g.b("MSEPlayer requires an mpegts/m2ts/flv MediaDataSource input!");if(t&&t.enableWorkerForMSE&&M.isSupported())try{this._player_engine=new M(e,t)}catch(i){_.a.e(this.TAG,"Error while initializing PlayerEngineDedicatedThread, fallback to PlayerEngineMainThread"),this._player_engine=new L(e,t)}else this._player_engine=new L(e,t)}return e.prototype.destroy=function(){this._player_engine.destroy(),this._player_engine=null,this._media_element=null},e.prototype.on=function(e,t){this._player_engine.on(e,t)},e.prototype.off=function(e,t){this._player_engine.off(e,t)},e.prototype.attachMediaElement=function(e){this._media_element=e,this._player_engine.attachMediaElement(e)},e.prototype.detachMediaElement=function(){this._media_element=null,this._player_engine.detachMediaElement()},e.prototype.load=function(){this._player_engine.load()},e.prototype.unload=function(){this._player_engine.unload()},e.prototype.play=function(){return this._player_engine.play()},e.prototype.pause=function(){this._player_engine.pause()},Object.defineProperty(e.prototype,"type",{get:function(){return this._type},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"buffered",{get:function(){return this._media_element.buffered},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"duration",{get:function(){return this._media_element.duration},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"volume",{get:function(){return this._media_element.volume},set:function(e){this._media_element.volume=e},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"muted",{get:function(){return this._media_element.muted},set:function(e){this._media_element.muted=e},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"currentTime",{get:function(){return this._media_element?this._media_element.currentTime:0},set:function(e){this._player_engine.seek(e)},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"mediaInfo",{get:function(){return this._player_engine.mediaInfo},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"statisticsInfo",{get:function(){return this._player_engine.statisticsInfo},enumerable:!1,configurable:!0}),e}(),D=function(){function e(e,t){this.TAG="NativePlayer",this._type="NativePlayer",this._emitter=new h.a,this._config=o(),"object"==typeof t&&Object.assign(this._config,t);var i=e.type.toLowerCase();if("mse"===i||"mpegts"===i||"m2ts"===i||"flv"===i)throw new g.b("NativePlayer does't support mse/mpegts/m2ts/flv MediaDataSource input!");if(e.hasOwnProperty("segments"))throw new g.b("NativePlayer(".concat(e.type,") doesn't support multipart playback!"));this.e={onvLoadedMetadata:this._onvLoadedMetadata.bind(this)},this._pendingSeekTime=null,this._statisticsReporter=null,this._mediaDataSource=e,this._mediaElement=null}return e.prototype.destroy=function(){this._emitter.emit(u.a.DESTROYING),this._mediaElement&&(this.unload(),this.detachMediaElement()),this.e=null,this._mediaDataSource=null,this._emitter.removeAllListeners(),this._emitter=null},e.prototype.on=function(e,t){var i=this;e===u.a.MEDIA_INFO?null!=this._mediaElement&&0!==this._mediaElement.readyState&&Promise.resolve().then((function(){i._emitter.emit(u.a.MEDIA_INFO,i.mediaInfo)})):e===u.a.STATISTICS_INFO&&null!=this._mediaElement&&0!==this._mediaElement.readyState&&Promise.resolve().then((function(){i._emitter.emit(u.a.STATISTICS_INFO,i.statisticsInfo)})),this._emitter.addListener(e,t)},e.prototype.off=function(e,t){this._emitter.removeListener(e,t)},e.prototype.attachMediaElement=function(e){if(this._mediaElement=e,e.addEventListener("loadedmetadata",this.e.onvLoadedMetadata),null!=this._pendingSeekTime)try{e.currentTime=this._pendingSeekTime,this._pendingSeekTime=null}catch(e){}},e.prototype.detachMediaElement=function(){this._mediaElement&&(this._mediaElement.src="",this._mediaElement.removeAttribute("src"),this._mediaElement.removeEventListener("loadedmetadata",this.e.onvLoadedMetadata),this._mediaElement=null),null!=this._statisticsReporter&&(window.clearInterval(this._statisticsReporter),this._statisticsReporter=null)},e.prototype.load=function(){if(!this._mediaElement)throw new g.a("HTMLMediaElement must be attached before load()!");this._mediaElement.src=this._mediaDataSource.url,this._mediaElement.readyState>0&&(this._mediaElement.currentTime=0),this._mediaElement.preload="auto",this._mediaElement.load(),this._statisticsReporter=window.setInterval(this._reportStatisticsInfo.bind(this),this._config.statisticsInfoReportInterval)},e.prototype.unload=function(){this._mediaElement&&(this._mediaElement.src="",this._mediaElement.removeAttribute("src")),null!=this._statisticsReporter&&(window.clearInterval(this._statisticsReporter),this._statisticsReporter=null)},e.prototype.play=function(){return this._mediaElement.play()},e.prototype.pause=function(){this._mediaElement.pause()},Object.defineProperty(e.prototype,"type",{get:function(){return this._type},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"buffered",{get:function(){return this._mediaElement.buffered},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"duration",{get:function(){return this._mediaElement.duration},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"volume",{get:function(){return this._mediaElement.volume},set:function(e){this._mediaElement.volume=e},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"muted",{get:function(){return this._mediaElement.muted},set:function(e){this._mediaElement.muted=e},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"currentTime",{get:function(){return this._mediaElement?this._mediaElement.currentTime:0},set:function(e){this._mediaElement?this._mediaElement.currentTime=e:this._pendingSeekTime=e},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"mediaInfo",{get:function(){var e={mimeType:(this._mediaElement instanceof HTMLAudioElement?"audio/":"video/")+this._mediaDataSource.type};return this._mediaElement&&(e.duration=Math.floor(1e3*this._mediaElement.duration),this._mediaElement instanceof HTMLVideoElement&&(e.width=this._mediaElement.videoWidth,e.height=this._mediaElement.videoHeight)),e},enumerable:!1,configurable:!0}),Object.defineProperty(e.prototype,"statisticsInfo",{get:function(){var e={playerType:this._type,url:this._mediaDataSource.url};if(!(this._mediaElement instanceof HTMLVideoElement))return e;var t=!0,i=0,n=0;if(this._mediaElement.getVideoPlaybackQuality){var a=this._mediaElement.getVideoPlaybackQuality();i=a.totalVideoFrames,n=a.droppedVideoFrames}else null!=this._mediaElement.webkitDecodedFrameCount?(i=this._mediaElement.webkitDecodedFrameCount,n=this._mediaElement.webkitDroppedFrameCount):t=!1;return t&&(e.decodedFrames=i,e.droppedFrames=n),e},enumerable:!1,configurable:!0}),e.prototype._onvLoadedMetadata=function(e){null!=this._pendingSeekTime&&(this._mediaElement.currentTime=this._pendingSeekTime,this._pendingSeekTime=null),this._emitter.emit(u.a.MEDIA_INFO,this.mediaInfo)},e.prototype._reportStatisticsInfo=function(){this._emitter.emit(u.a.STATISTICS_INFO,this.statisticsInfo)},e}();n.a.install();var O={createPlayer:function(e,t){var i=e;if(null==i||"object"!=typeof i)throw new g.b("MediaDataSource must be an javascript object!");if(!i.hasOwnProperty("type"))throw new g.b("MediaDataSource must has type field to indicate video file type!");switch(i.type){case"mse":case"mpegts":case"m2ts":case"flv":return new C(i,t);default:return new D(i,t)}},isSupported:function(){return s.supportMSEH264Playback()},getFeatureList:function(){return s.getFeatureList()}};O.BaseLoader=d.a,O.LoaderStatus=d.c,O.LoaderErrors=d.b,O.Events=u.a,O.ErrorTypes=m.b,O.ErrorDetails=m.a,O.MSEPlayer=C,O.NativePlayer=D,O.LoggingControl=w.a,Object.defineProperty(O,"version",{enumerable:!0,get:function(){return"1.8.0"}});t.default=O}])}));
 +//# sourceMappingURL=mpegts.js.map
 \ No newline at end of file
-diff --git a/package/zte/zte-iptv-msd/files/player.html b/package/zte/zte-iptv-msd/files/player.html
+diff --git a/package/zte/zte-iptv-epg-shanghai/files/player.html b/package/zte/zte-iptv-epg-shanghai/files/player.html
 new file mode 100644
-index 0000000..83f291a
+index 0000000..cce583f
 --- /dev/null
-+++ b/package/zte/zte-iptv-msd/files/player.html
-@@ -0,0 +1,183 @@
++++ b/package/zte/zte-iptv-epg-shanghai/files/player.html
+@@ -0,0 +1,224 @@
 +<!doctype html>
++<!-- SPDX-License-Identifier: Apache-2.0 -->
 +<html lang="zh-CN">
 +<head>
 +<meta charset="utf-8">
@@ -2014,8 +2117,8 @@ index 0000000..83f291a
 +<body>
 +<div class="wrap">
 +  <div class="topbar">
-+    <a href="/">← 返回频道列表</a>
-+    <span><a href="/playlist.m3u">playlist.m3u</a> · <a href="/iptv.m3u">iptv.m3u</a> · <a href="/status">状态页</a></span>
++    <a href="/" data-token-url="/">← 返回频道列表</a>
++    <span><a href="/playlist.m3u" data-token-url="/playlist.m3u">playlist.m3u</a> · <a href="/iptv.m3u" data-token-url="/iptv.m3u">iptv.m3u</a> · <a href="/status" data-token-url="/status">状态页</a></span>
 +  </div>
 +  <h1 id="ch-name">IPTV 网页播放器</h1>
 +  <div class="meta">正在播放：<strong id="ch-name-inline">-</strong> · 流地址：<code id="ch-url">-</code></div>
@@ -2026,11 +2129,10 @@ index 0000000..83f291a
 +  <div class="actions">
 +    <button id="retry" class="btn" type="button">重新连接</button>
 +    <a id="raw-link" class="btn" href="#" target="_blank" rel="noopener noreferrer">直接打开流（PotPlayer / VLC）</a>
-+    <a class="btn" href="/playlist.m3u">打开 / 下载 M3U</a>
++    <a class="btn" href="/playlist.m3u" data-token-url="/playlist.m3u">打开 / 下载 M3U</a>
 +  </div>
-+  <p class="hint">网页播放器使用本机自托管的 mpegts.js + MSE 播放 MPEG-TS 直播流。浏览器通常只支持 H.264/AAC 等编码；4K HEVC 频道可能黑屏或提示不支持，请使用 PotPlayer / VLC 打开上方直链或 M3U。4022 入口默认无鉴权，仅限可信局域网使用。</p>
++  <p class="hint">网页播放器使用本机自托管的 mpegts.js + MSE 播放 MPEG-TS 直播流。浏览器通常只支持 H.264/AAC 等编码；4K HEVC 频道可能黑屏或提示不支持，请使用 PotPlayer / VLC 打开上方直链或 M3U。4022 默认无鉴权；若在插件里设置了播放 token，请从带 token 的频道页/状态页打开本页面。</p>
 +</div>
-+<script src="/mpegts.min.js"></script>
 +<script>
 +(function () {
 +  'use strict';
@@ -2064,6 +2166,18 @@ index 0000000..83f291a
 +    }
 +  }
 +
++  var pageToken = getParam('token') || getParam('r2h-token') || '';
++
++  function withToken(u) {
++    if (!u || !pageToken) return u;
++    if (/[?&](token|r2h-token)=/.test(u)) return u;
++    return u + (u.indexOf('?') >= 0 ? '&' : '?') + 'token=' + encodeURIComponent(pageToken);
++  }
++
++  var tokenLinks = document.querySelectorAll('[data-token-url]');
++  for (var li = 0; li < tokenLinks.length; li++)
++    tokenLinks[li].setAttribute('href', withToken(tokenLinks[li].getAttribute('data-token-url')));
++
 +  function destroyPlayer() {
 +    if (!player) return;
 +    try { player.pause(); } catch (e) {}
@@ -2086,7 +2200,7 @@ index 0000000..83f291a
 +      throw new Error('仅允许播放同源流地址');
 +    if (!/^\/(rtp|udp)\//.test(u.pathname))
 +      throw new Error('不支持的流地址（需要 /rtp/... 或 /udp/...）');
-+    streamUrl = u.pathname + u.search;
++    streamUrl = withToken(u.pathname + u.search);
 +  } catch (e) {
 +    urlEl.textContent = rawUrl || '-';
 +    retryBtn.disabled = true;
@@ -2101,55 +2215,84 @@ index 0000000..83f291a
 +    setStatus('视频元素报错（可能浏览器不支持该编码或流中断）。若为 4K HEVC，请使用 PotPlayer / VLC 打开直链。', true);
 +  });
 +
++  var mpegtsLoading = false;
++  var mpegtsCallbacks = [];
++  function loadMpegts(cb) {
++    if (typeof window.mpegts !== 'undefined') {
++      cb(true);
++      return;
++    }
++    mpegtsCallbacks.push(cb);
++    if (mpegtsLoading) return;
++    mpegtsLoading = true;
++    var s = document.createElement('script');
++    s.src = withToken('/mpegts.min.js');
++    s.async = true;
++    s.onload = function () {
++      mpegtsLoading = false;
++      var cbs = mpegtsCallbacks.splice(0);
++      for (var i = 0; i < cbs.length; i++) cbs[i](true);
++    };
++    s.onerror = function () {
++      mpegtsLoading = false;
++      var cbs = mpegtsCallbacks.splice(0);
++      for (var i = 0; i < cbs.length; i++) cbs[i](false);
++    };
++    document.head.appendChild(s);
++  }
++
 +  function play() {
 +    destroyPlayer();
-+    if (typeof window.mpegts === 'undefined') {
-+      setStatus('未加载到自托管 mpegts.js（/mpegts.min.js），请使用下方直链在 PotPlayer / VLC 中播放。', true);
-+      return;
-+    }
-+    if (!window.mpegts.isSupported()) {
-+      setStatus('当前浏览器不支持 MSE/H.264 播放，请使用下方直链在 PotPlayer / VLC 中播放。', true);
-+      return;
-+    }
-+    setStatus('正在连接流并缓冲，请稍候...', false);
-+    try {
-+      player = window.mpegts.createPlayer({
-+        type: 'mpegts',
-+        isLive: true,
-+        url: playerUrl
-+      }, {
-+        enableWorker: true,
-+        enableStashBuffer: false,
-+        lazyLoad: false,
-+        autoCleanupSourceBuffer: true,
-+        liveBufferLatencyChasing: true,
-+        liveBufferLatencyMaxLatency: 3.0,
-+        liveBufferLatencyMinRemain: 0.5
-+      });
-+      player.on(window.mpegts.Events.ERROR, function (type, detail, info) {
-+        setStatus('播放失败：' + type + ' / ' + detail + (info ? ' (' + JSON.stringify(info) + ')' : '') +
-+          '。若为 4K HEVC 或浏览器不支持该编码，请使用 PotPlayer / VLC 打开下方直链或 M3U。', true);
-+      });
-+      player.on(window.mpegts.Events.LOADING_COMPLETE, function () {
-+        setStatus('直播流已结束；可点击「重新连接」或返回频道列表。', true);
-+      });
-+      player.on(window.mpegts.Events.MEDIA_INFO, function (info) {
-+        if (window.console) console.log('mpegts media_info', info);
-+      });
-+      video.addEventListener('playing', function () {
-+        setStatus('正在播放：' + channelName, false);
-+      }, { once: true });
-+      player.attachMediaElement(video);
-+      player.load();
-+      var pp = player.play();
-+      if (pp && typeof pp.catch === 'function') {
-+        pp.catch(function () {
-+          setStatus('流已加载，但浏览器阻止自动播放：请点击视频上的播放按钮。', false);
-+        });
++    setStatus('正在加载播放器组件...', false);
++    loadMpegts(function (ok) {
++      if (!ok || typeof window.mpegts === 'undefined') {
++        setStatus('未加载到自托管 mpegts.js（/mpegts.min.js），请使用下方直链在 PotPlayer / VLC 中播放。', true);
++        return;
 +      }
-+    } catch (e) {
-+      setStatus('播放器初始化失败：' + (e && e.message ? e.message : e) + '，请使用 PotPlayer / VLC 打开直链。', true);
-+    }
++      if (!window.mpegts.isSupported()) {
++        setStatus('当前浏览器不支持 MSE/H.264 播放，请使用下方直链在 PotPlayer / VLC 中播放。', true);
++        return;
++      }
++      setStatus('正在连接流并缓冲，请稍候...', false);
++      try {
++        player = window.mpegts.createPlayer({
++          type: 'mpegts',
++          isLive: true,
++          url: playerUrl
++        }, {
++          enableWorker: true,
++          enableStashBuffer: false,
++          lazyLoad: false,
++          autoCleanupSourceBuffer: true,
++          liveBufferLatencyChasing: true,
++          liveBufferLatencyMaxLatency: 3.0,
++          liveBufferLatencyMinRemain: 0.5
++        });
++        player.on(window.mpegts.Events.ERROR, function (type, detail, info) {
++          setStatus('播放失败：' + type + ' / ' + detail + (info ? ' (' + JSON.stringify(info) + ')' : '') +
++            '。若为 4K HEVC 或浏览器不支持该编码，请使用 PotPlayer / VLC 打开下方直链或 M3U。', true);
++        });
++        player.on(window.mpegts.Events.LOADING_COMPLETE, function () {
++          setStatus('直播流已结束；可点击「重新连接」或返回频道列表。', true);
++        });
++        player.on(window.mpegts.Events.MEDIA_INFO, function (info) {
++          if (window.console) console.log('mpegts media_info', info);
++        });
++        video.addEventListener('playing', function () {
++          setStatus('正在播放：' + channelName, false);
++        }, { once: true });
++        player.attachMediaElement(video);
++        player.load();
++        var pp = player.play();
++        if (pp && typeof pp.catch === 'function') {
++          pp.catch(function () {
++            setStatus('流已加载，但浏览器阻止自动播放：请点击视频上的播放按钮。', false);
++          });
++        }
++      } catch (e) {
++        setStatus('播放器初始化失败：' + (e && e.message ? e.message : e) + '，请使用 PotPlayer / VLC 打开直链。', true);
++      }
++    });
 +  }
 +
 +  retryBtn.addEventListener('click', play);
@@ -2159,15 +2302,15 @@ index 0000000..83f291a
 +</script>
 +</body>
 +</html>
-diff --git a/package/zte/zte-iptv-msd/files/zte-iptv-bplane.sh b/package/zte/zte-iptv-msd/files/zte-iptv-bplane.sh
+diff --git a/package/zte/zte-iptv-epg-shanghai/files/zte-iptv-bplane.sh b/package/zte/zte-iptv-epg-shanghai/files/zte-iptv-bplane.sh
 new file mode 100755
-index 0000000..347a2ad
+index 0000000..2159c01
 --- /dev/null
-+++ b/package/zte/zte-iptv-msd/files/zte-iptv-bplane.sh
++++ b/package/zte/zte-iptv-epg-shanghai/files/zte-iptv-bplane.sh
 @@ -0,0 +1,42 @@
 +#!/bin/sh
-+# SPDX-License-Identifier: GPL-2.0-only
-+# udhcpc hook for the temporary EPG B-plane macvlan interface (bp85).
++# SPDX-License-Identifier: Apache-2.0
++# udhcpc hook for the temporary EPG B-plane macvlan interface (bp<vlan_id>).
 +# Configures the DHCP address and routes to operator EPG/auth networks only;
 +# never installs a default route.
 +
@@ -2207,129 +2350,157 @@ index 0000000..347a2ad
 +		;;
 +esac
 +exit 0
-diff --git a/package/zte/zte-iptv-msd/files/zte-iptv-msd.config b/package/zte/zte-iptv-msd/files/zte-iptv-msd.config
-index 0a923a3..465643e 100644
---- a/package/zte/zte-iptv-msd/files/zte-iptv-msd.config
-+++ b/package/zte/zte-iptv-msd/files/zte-iptv-msd.config
-@@ -20,3 +20,9 @@ config msd 'main'
- 	option rtsp_user_agent 'Lavf/60.16.100'
- 	option token ''
- 	option bind_cpu '0'
-+	option playlist_enabled '0'
-+	option playlist_userid ''
-+	option playlist_sn ''
-+	option playlist_mac ''
-+	option playlist_auth_host '222.68.208.73:7001'
-+	option playlist_interval '900'
-diff --git a/package/zte/zte-iptv-msd/files/zte-iptv-msd.init b/package/zte/zte-iptv-msd/files/zte-iptv-msd.init
-index 9751bde..b20e9aa 100755
---- a/package/zte/zte-iptv-msd/files/zte-iptv-msd.init
-+++ b/package/zte/zte-iptv-msd/files/zte-iptv-msd.init
-@@ -53,7 +53,7 @@ is_public_wan_dev() {
- }
- 
- resolve_auto_mcast_dev() {
--	local dev="" mode=""
-+	local dev="" mode="" vid=""
- 	[ "$(uci -q get zte_iptv.main.enabled 2>/dev/null || echo 0)" = "1" ] || return 0
- 	if uci -q get network.zte_iptv_mcast >/dev/null 2>&1; then
- 		dev="$(resolve_dev_from_token zte_iptv_mcast || true)"
-@@ -68,6 +68,18 @@ resolve_auto_mcast_dev() {
- 		printf 'br-iptv'
- 		return 0
- 	fi
-+	if [ "$mode" = "ipoe_bridge_hybrid" ]; then
-+		vid="$(uci -q get zte_iptv.main.vlan_id 2>/dev/null || true)"
-+		case "$vid" in
-+			''|*[!0-9]*) ;;
-+			*)
-+				if [ -d "/sys/class/net/br-lan.$vid" ]; then
-+					printf 'br-lan.%s' "$vid"
-+					return 0
-+				fi
-+				;;
-+		esac
-+	fi
- 	return 0
- }
- 
-@@ -150,8 +162,8 @@ service_triggers() {
- 	config_get_bool enabled main enabled 0
- 	[ "$enabled" -eq 1 ] || return 0
- 
--	for net in zte_iptv_mcast zte_iptv_wan zte_iptv_lan; do
--		procd_add_interface_trigger "interface.*" "$net" /etc/init.d/zte-iptv-msd reload
-+	for net in zte_iptv_mcast zte_iptv_wan zte_iptv_lan lan; do
-+		procd_add_interface_trigger "interface.*" "$net" /etc/init.d/zte-iptv-msd restart
- 	done
- }
- 
-@@ -160,7 +172,7 @@ start_service() {
- 	local auto_mcast=0 auto_ucast=0 igmp_ver="0" eff_igmp_dev=""
- 	local profile ring_kb precache_kb rcvbuf_kb max_cli drop_slow rejoin
- 	local en_fcc def_fcc fcc_tmo en_rtsp rtsp_ua token bind_cpu
--	local bind_addr="0.0.0.0" lan_ip iptv_ip rmem_need cur_rmem d
-+	local bind_addr="0.0.0.0" lan_ip iptv_ip rmem_need cur_rmem d pl_enabled=0
- 
- 	config_load zte_msd
- 	config_get_bool enabled main enabled 0
-@@ -318,6 +330,16 @@ start_service() {
- 	procd_set_param limits nofile="65535 65535"
- 	procd_set_param respawn 3600 3 5
- 	procd_close_instance
-+
-+	config_get_bool pl_enabled main playlist_enabled 0
-+	if [ "$pl_enabled" -eq 1 ] && [ -x /usr/libexec/zte-iptv-playlist ] && [ -f /usr/libexec/zte-iptv-playlist.uc ]; then
-+		procd_open_instance "playlist"
-+		procd_set_param command /usr/libexec/zte-iptv-playlist daemon
-+		procd_set_param respawn 3600 3 5
-+		procd_close_instance
-+	else
-+		rm -f "$STATE_DIR/playlist.m3u" "$STATE_DIR/playlist.status.json" 2>/dev/null || true
-+	fi
- }
- 
- service_started() {
-@@ -327,5 +349,12 @@ service_started() {
- 
- stop_service() {
- 	remove_fw4_input_hook
--	rm -rf "$STATE_DIR"
-+	[ -x /usr/libexec/zte-iptv-playlist ] && /usr/libexec/zte-iptv-playlist cleanup >/dev/null 2>&1 || true
-+	# Keep the last valid playlist across service restarts so manual-refresh mode
-+	# (playlist_interval=0) still serves it; wipe everything when MSD is disabled.
-+	if [ "$(uci -q get zte_msd.main.enabled 2>/dev/null || echo 0)" = "1" ]; then
-+		rm -f "$STATE_DIR/status.json" "$STATE_DIR/status.json.tmp" 2>/dev/null || true
-+	else
-+		rm -rf "$STATE_DIR"
-+	fi
- }
-diff --git a/package/zte/zte-iptv-msd/files/zte-iptv-playlist b/package/zte/zte-iptv-msd/files/zte-iptv-playlist
+diff --git a/package/zte/zte-iptv-epg-shanghai/files/zte-iptv-playlist b/package/zte/zte-iptv-epg-shanghai/files/zte-iptv-playlist
 new file mode 100755
-index 0000000..8007611
+index 0000000..70631d9
 --- /dev/null
-+++ b/package/zte/zte-iptv-msd/files/zte-iptv-playlist
-@@ -0,0 +1,133 @@
++++ b/package/zte/zte-iptv-epg-shanghai/files/zte-iptv-playlist
+@@ -0,0 +1,262 @@
 +#!/bin/sh
-+# SPDX-License-Identifier: GPL-2.0-only
-+# Shanghai Telecom IPTV playlist fetcher supervisor for zte-iptv-msd.
++# SPDX-License-Identifier: Apache-2.0
++# Shanghai Telecom IPTV playlist fetcher supervisor for zte-iptv-msd
++# (optional zte-iptv-epg-shanghai extension package).
 +# Uses a temporary B-plane macvlan + one-shot DHCP so EPG auth traffic goes
-+# through the IPTV gateway without touching br-lan.85 / the set-top box.
++# through the IPTV gateway without touching the set-top box.
 +
 +WORKDIR="/var/run/zte-iptv-msd"
 +LOCK="$WORKDIR/playlist.lock"
 +UCODE="/usr/libexec/zte-iptv-playlist.uc"
-+BP_IF="bp85"
-+BP_PARENT="br-lan.85"
++BP_IF=""
++BP_PARENT=""
 +BP_SCRIPT="/usr/libexec/zte-iptv-bplane.sh"
 +BP_MAC="02:5a:54:45:85:01"
++
++umask 077
 +
 +uc_run() {
 +	ucode "$UCODE" "$@"
 +}
 +
++resolve_br_interface() {
++	local target base sec name
++	target="$(uci -q get network.lan.device 2>/dev/null || true)"
++	[ -n "$target" ] || target="br-lan"
++	base="${target%%.*}"
++	if [ -d "/sys/class/net/$target/bridge" ]; then
++		printf '%s' "$target"
++		return 0
++	fi
++	sec="$(uci -q show network 2>/dev/null | awk -v target="$target" -v base="$base" '
++		function flush_sec() {
++			if (cur == "" || cur_type != "bridge")
++				return
++			if (cur_name == target && exact == "")
++				exact = cur
++			else if (base != target && cur_name == base && fallback == "")
++				fallback = cur
++		}
++		{
++			line = $0
++			eq = index(line, "=")
++			if (eq == 0 || substr(line, 1, 8) != "network.")
++				next
++			lhs = substr(line, 1, eq - 1)
++			val = substr(line, eq + 1)
++			rest = substr(lhs, 9)
++			dot = index(rest, ".")
++			if (dot == 0) {
++				flush_sec()
++				cur = (val == "device") ? rest : ""
++				cur_name = ""
++				cur_type = ""
++				next
++			}
++			opt_sec = substr(rest, 1, dot - 1)
++			opt = substr(rest, dot + 1)
++			if (cur != "" && opt_sec == cur) {
++				v = val
++				gsub(/^'\''|'\''$/, "", v)
++				gsub(/^"|"$/, "", v)
++				if (opt == "name")
++					cur_name = v
++				else if (opt == "type")
++					cur_type = v
++			}
++		}
++		END {
++			flush_sec()
++			if (exact != "")
++				print exact
++			else if (fallback != "")
++				print fallback
++		}
++	' 2>/dev/null || true)"
++	if [ -n "$sec" ]; then
++		name="$(uci -q get "network.${sec}.name" 2>/dev/null || true)"
++		if [ -n "$name" ] && [ -d "/sys/class/net/$name" ]; then
++			printf '%s' "$name"
++			return 0
++		fi
++	fi
++	if [ -d "/sys/class/net/$base/bridge" ]; then
++		printf '%s' "$base"
++		return 0
++	fi
++	return 1
++}
++
++# Resolve the hybrid B-plane CPU VLAN interface from UCI instead of hardcoding
++# the default VLAN bridge name: follow network.lan.device and the bridge section
++# fallback used by zte-iptv-ctl find_br_lan_section() (#634), then append
++# zte_iptv.main.vlan_id.
++resolve_bp_parent() {
++	local vid br target base
++	vid="$(uci -q get zte_iptv.main.vlan_id 2>/dev/null || true)"
++	case "$vid" in
++		''|*[!0-9]*) return 1 ;;
++	esac
++	[ "$vid" -ge 1 ] && [ "$vid" -le 4094 ] || return 1
++	vlan_id="$vid"
++	BP_IF="bp${vid}"
++	br="$(resolve_br_interface || true)"
++	if [ -n "$br" ] && [ -d "/sys/class/net/${br}.${vid}" ]; then
++		BP_PARENT="${br}.${vid}"
++		return 0
++	fi
++	target="$(uci -q get network.lan.device 2>/dev/null || true)"
++	if [ -n "$target" ]; then
++		base="${target%%.*}"
++		if [ -d "/sys/class/net/${base}.${vid}" ]; then
++			BP_PARENT="${base}.${vid}"
++			return 0
++		fi
++	fi
++	if [ -d "/sys/class/net/br-lan.${vid}" ]; then
++		BP_PARENT="br-lan.${vid}"
++		return 0
++	fi
++	return 1
++}
++
++cleanup_temp() {
++	rm -f "$WORKDIR/.playlist.http.body" "$WORKDIR/.playlist.cookies" \
++		"$WORKDIR/.playlist.aes.in" "$WORKDIR/playlist.m3u.tmp" \
++		"$WORKDIR/playlist.status.json.tmp" 2>/dev/null || true
++}
++
 +cleanup_bplane() {
++	local vid
++	if [ -z "$BP_IF" ]; then
++		vid="$(uci -q get zte_iptv.main.vlan_id 2>/dev/null || true)"
++		case "$vid" in
++			''|*[!0-9]*) BP_IF="bp85" ;;
++			*) BP_IF="bp${vid}" ;;
++		esac
++	fi
 +	ip link del dev "$BP_IF" 2>/dev/null || true
++	[ "$BP_IF" = "bp85" ] || ip link del dev bp85 2>/dev/null || true
++	return 0
++}
++
++cleanup_all() {
++	cleanup_bplane
++	cleanup_temp
 +}
 +
 +fail_msg() {
@@ -2339,13 +2510,13 @@ index 0000000..8007611
 +}
 +
 +setup_bplane() {
-+	[ -d "/sys/class/net/$BP_PARENT" ] || {
-+		fail_msg "br-lan.85 不存在（请确认 A+B 混合口与 MSD 已启用）"
++	if ! resolve_bp_parent || [ ! -d "/sys/class/net/$BP_PARENT" ]; then
++		fail_msg "未找到可用的 B 面混合口父接口（请确认 A+B 混合口与 MSD 已启用）"
 +		return 1
-+	}
++	fi
 +	cleanup_bplane
 +	if ! ip link add link "$BP_PARENT" name "$BP_IF" address "$BP_MAC" type macvlan mode bridge 2>/dev/null; then
-+		fail_msg "无法创建 B 面 macvlan 接口 $BP_IF"
++		fail_msg "无法创建 B 面 macvlan 接口 ${BP_IF}（父接口 ${BP_PARENT}）"
 +		return 1
 +	fi
 +	ip link set dev "$BP_IF" up 2>/dev/null || true
@@ -2364,12 +2535,16 @@ index 0000000..8007611
 +
 +do_fetch() {
 +	mkdir -p "$WORKDIR"
++	trap 'cleanup_all' EXIT INT TERM
 +	if ! setup_bplane; then
++		cleanup_all
++		trap - EXIT INT TERM
 +		return 1
 +	fi
 +	ucode "$UCODE" fetch
 +	local rc=$?
-+	cleanup_bplane
++	cleanup_all
++	trap - EXIT INT TERM
 +	return "$rc"
 +}
 +
@@ -2429,8 +2604,8 @@ index 0000000..8007611
 +		cmd_daemon
 +		;;
 +	cleanup)
-+		cleanup_bplane
-+		rm -f "$WORKDIR/.playlist.http.body" "$WORKDIR/.playlist.cookies" "$WORKDIR/.playlist.aes.in" "$LOCK" 2>/dev/null || true
++		cleanup_all
++		rm -f "$LOCK" 2>/dev/null || true
 +		;;
 +	status)
 +		uc_run status
@@ -2443,14 +2618,15 @@ index 0000000..8007611
 +		exit 2
 +		;;
 +esac
-diff --git a/package/zte/zte-iptv-msd/files/zte-iptv-playlist.uc b/package/zte/zte-iptv-msd/files/zte-iptv-playlist.uc
+diff --git a/package/zte/zte-iptv-epg-shanghai/files/zte-iptv-playlist.uc b/package/zte/zte-iptv-epg-shanghai/files/zte-iptv-playlist.uc
 new file mode 100644
-index 0000000..56747cf
+index 0000000..a33ab68
 --- /dev/null
-+++ b/package/zte/zte-iptv-msd/files/zte-iptv-playlist.uc
++++ b/package/zte/zte-iptv-epg-shanghai/files/zte-iptv-playlist.uc
 @@ -0,0 +1,730 @@
-+// SPDX-License-Identifier: GPL-2.0-only
-+// Shanghai Telecom IPTV EPG playlist fetcher for zte-iptv-msd.
++// SPDX-License-Identifier: Apache-2.0
++// Shanghai Telecom IPTV EPG playlist fetcher for zte-iptv-msd
++// (optional zte-iptv-epg-shanghai extension package).
 +// Runs under standalone ucode; uses curl + openssl (no Python).
 +
 +import { popen, readfile, writefile, unlink, rename, stat, mkdir } from 'fs';
@@ -2461,7 +2637,6 @@ index 0000000..56747cf
 +const STATUS_PATH = WORKDIR + '/playlist.status.json';
 +const TMP_BODY = WORKDIR + '/.playlist.http.body';
 +const TMP_JAR = WORKDIR + '/.playlist.cookies';
-+const TMP_AES_IN = WORKDIR + '/.playlist.aes.in';
 +const TMP_AES_KEY = 'e10adc3949ba59abbe56e057f20f883e'; // MD5("123456")
 +const USER_AGENT = 'webkit;Resolution(PAL,720P,1080P,2106P,4K)';
 +const FIXED_UPDATE_TIME = '20230301175307';
@@ -2737,15 +2912,15 @@ index 0000000..56747cf
 +		'","SN":"' + json_escape(cfg.sn) +
 +		'","MAC":"' + json_escape(cfg.mac) +
 +		'","MagicCode":"CTC","UpdateTime":"' + FIXED_UPDATE_TIME + '"}';
-+	writefile(TMP_AES_IN, plain);
-+	let cmd = "openssl enc -aes-128-ecb -K " + TMP_AES_KEY + " -nosalt -in " + shq(TMP_AES_IN) +
-+		" 2>/dev/null | hexdump -ve '1/1 \"%02x\"'";
++	// Feed the plaintext through stdin so no credential file is ever written.
++	let cmd = "printf '%s' " + shq(plain) +
++		" | openssl enc -aes-128-ecb -K " + TMP_AES_KEY + " -nosalt 2>/dev/null" +
++		" | hexdump -ve '1/1 \"%02x\"'";
 +	let fd = popen(cmd, 'r');
 +	if (!fd)
 +		die('无法执行 openssl 加密');
 +	let out = trim(fd.read('all') || '');
 +	fd.close();
-+	unlink(TMP_AES_IN);
 +	if (!length(out) || !match(out, /^[0-9a-f]+$/))
 +		die('AES authenticator 加密失败');
 +	return out;
@@ -3179,21 +3354,137 @@ index 0000000..56747cf
 +	print('Usage: zte-iptv-playlist.uc {fetch|status|last-error|set-error <msg>}\n');
 +	exit(2);
 +}
+diff --git a/package/zte/zte-iptv-msd/Makefile b/package/zte/zte-iptv-msd/Makefile
+index 71cf16f..938965b 100644
+--- a/package/zte/zte-iptv-msd/Makefile
++++ b/package/zte/zte-iptv-msd/Makefile
+@@ -4,7 +4,7 @@ include $(TOPDIR)/rules.mk
+ 
+ PKG_NAME:=zte-iptv-msd
+ PKG_VERSION:=1.0.0
+-PKG_RELEASE:=7
++PKG_RELEASE:=11
+ 
+ PKG_MAINTAINER:=OpenWrt ZTE Port <dev@openwrt.org>
+ PKG_LICENSE:=GPL-2.0-only
+diff --git a/package/zte/zte-iptv-msd/files/zte-iptv-msd.config b/package/zte/zte-iptv-msd/files/zte-iptv-msd.config
+index 0a923a3..3d49057 100644
+--- a/package/zte/zte-iptv-msd/files/zte-iptv-msd.config
++++ b/package/zte/zte-iptv-msd/files/zte-iptv-msd.config
+@@ -20,3 +20,11 @@ config msd 'main'
+ 	option rtsp_user_agent 'Lavf/60.16.100'
+ 	option token ''
+ 	option bind_cpu '0'
++	# Optional playlist fetcher settings (used only when the
++	# zte-iptv-epg-shanghai extension package is installed).
++	option playlist_enabled '0'
++	option playlist_userid ''
++	option playlist_sn ''
++	option playlist_mac ''
++	option playlist_auth_host '222.68.208.73:7001'
++	option playlist_interval '900'
+diff --git a/package/zte/zte-iptv-msd/files/zte-iptv-msd.init b/package/zte/zte-iptv-msd/files/zte-iptv-msd.init
+index 9751bde..810df0d 100755
+--- a/package/zte/zte-iptv-msd/files/zte-iptv-msd.init
++++ b/package/zte/zte-iptv-msd/files/zte-iptv-msd.init
+@@ -53,7 +53,7 @@ is_public_wan_dev() {
+ }
+ 
+ resolve_auto_mcast_dev() {
+-	local dev="" mode=""
++	local dev="" mode="" vid=""
+ 	[ "$(uci -q get zte_iptv.main.enabled 2>/dev/null || echo 0)" = "1" ] || return 0
+ 	if uci -q get network.zte_iptv_mcast >/dev/null 2>&1; then
+ 		dev="$(resolve_dev_from_token zte_iptv_mcast || true)"
+@@ -68,6 +68,18 @@ resolve_auto_mcast_dev() {
+ 		printf 'br-iptv'
+ 		return 0
+ 	fi
++	if [ "$mode" = "ipoe_bridge_hybrid" ]; then
++		vid="$(uci -q get zte_iptv.main.vlan_id 2>/dev/null || true)"
++		case "$vid" in
++			''|*[!0-9]*) ;;
++			*)
++				if [ -d "/sys/class/net/br-lan.$vid" ]; then
++					printf 'br-lan.%s' "$vid"
++					return 0
++				fi
++				;;
++		esac
++	fi
+ 	return 0
+ }
+ 
+@@ -150,8 +162,8 @@ service_triggers() {
+ 	config_get_bool enabled main enabled 0
+ 	[ "$enabled" -eq 1 ] || return 0
+ 
+-	for net in zte_iptv_mcast zte_iptv_wan zte_iptv_lan; do
+-		procd_add_interface_trigger "interface.*" "$net" /etc/init.d/zte-iptv-msd reload
++	for net in zte_iptv_mcast zte_iptv_wan zte_iptv_lan lan; do
++		procd_add_interface_trigger "interface.*" "$net" /etc/init.d/zte-iptv-msd restart
+ 	done
+ }
+ 
+@@ -160,7 +172,7 @@ start_service() {
+ 	local auto_mcast=0 auto_ucast=0 igmp_ver="0" eff_igmp_dev=""
+ 	local profile ring_kb precache_kb rcvbuf_kb max_cli drop_slow rejoin
+ 	local en_fcc def_fcc fcc_tmo en_rtsp rtsp_ua token bind_cpu
+-	local bind_addr="0.0.0.0" lan_ip iptv_ip rmem_need cur_rmem d
++	local bind_addr="0.0.0.0" lan_ip iptv_ip rmem_need cur_rmem d pl_enabled=0
+ 
+ 	config_load zte_msd
+ 	config_get_bool enabled main enabled 0
+@@ -318,6 +330,18 @@ start_service() {
+ 	procd_set_param limits nofile="65535 65535"
+ 	procd_set_param respawn 3600 3 5
+ 	procd_close_instance
++
++	config_get_bool pl_enabled main playlist_enabled 0
++	# Optional playlist extension (zte-iptv-epg-shanghai) hook: only start it
++	# when its scripts are actually installed.
++	if [ "$pl_enabled" -eq 1 ] && [ -x /usr/libexec/zte-iptv-playlist ] && [ -f /usr/libexec/zte-iptv-playlist.uc ]; then
++		procd_open_instance "playlist"
++		procd_set_param command /usr/libexec/zte-iptv-playlist daemon
++		procd_set_param respawn 3600 3 5
++		procd_close_instance
++	else
++		rm -f "$STATE_DIR/playlist.m3u" "$STATE_DIR/playlist.status.json" 2>/dev/null || true
++	fi
+ }
+ 
+ service_started() {
+@@ -327,5 +351,12 @@ service_started() {
+ 
+ stop_service() {
+ 	remove_fw4_input_hook
+-	rm -rf "$STATE_DIR"
++	[ -x /usr/libexec/zte-iptv-playlist ] && /usr/libexec/zte-iptv-playlist cleanup >/dev/null 2>&1 || true
++	# Keep the last valid playlist across service restarts so manual-refresh mode
++	# (playlist_interval=0) still serves it; wipe everything when MSD is disabled.
++	if [ "$(uci -q get zte_msd.main.enabled 2>/dev/null || echo 0)" = "1" ]; then
++		rm -f "$STATE_DIR/status.json" "$STATE_DIR/status.json.tmp" 2>/dev/null || true
++	else
++		rm -rf "$STATE_DIR"
++	fi
+ }
 diff --git a/package/zte/zte-iptv-msd/src/zte_iptv_msd.c b/package/zte/zte-iptv-msd/src/zte_iptv_msd.c
-index c6a7c0f..1a4f40f 100644
+index c6a7c0f..27fef74 100644
 --- a/package/zte/zte-iptv-msd/src/zte_iptv_msd.c
 +++ b/package/zte/zte-iptv-msd/src/zte_iptv_msd.c
-@@ -49,6 +49,9 @@
+@@ -49,6 +49,11 @@
  #define TX_CHUNK_MAX		(128U * 1024U)
  #define HTTP_REQ_MAX		2048
  #define HTTP_HDR_OUT_MAX	1024
 +#define PLAYLIST_PATH		"/var/run/zte-iptv-msd/playlist.m3u"
 +#define PLAYER_HTML_PATH	"/usr/share/zte-iptv-msd/player.html"
 +#define MPEGTS_JS_PATH		"/usr/share/zte-iptv-msd/mpegts.min.js"
++#define EXT_PLAYLIST_SCRIPT	"/usr/libexec/zte-iptv-playlist"
++#define EXT_PLAYLIST_FETCHER	"/usr/libexec/zte-iptv-playlist.uc"
  #define RTSP_BUF_MAX		8192
  #define RTSP_RING_SIZE		(512U * 1024U)
  
-@@ -1639,6 +1642,37 @@ static void json_append_escaped(char *buf, size_t cap, size_t *pos, const char *
+@@ -1639,6 +1644,81 @@ static void json_append_escaped(char *buf, size_t cap, size_t *pos, const char *
  	}
  }
  
@@ -3228,51 +3519,173 @@ index c6a7c0f..1a4f40f 100644
 +	return buf;
 +}
 +
++static bool ext_playlist_installed(void)
++{
++	return access(EXT_PLAYLIST_SCRIPT, X_OK) == 0 &&
++	       access(EXT_PLAYLIST_FETCHER, R_OK) == 0;
++}
++
++static bool ext_player_installed(void)
++{
++	return access(PLAYER_HTML_PATH, R_OK) == 0 &&
++	       access(MPEGTS_JS_PATH, R_OK) == 0;
++}
++
++static bool line_contains(const char *s, size_t len, const char *needle)
++{
++	size_t nlen = strlen(needle);
++	if (nlen == 0 || nlen > len)
++		return false;
++	for (size_t i = 0; i + nlen <= len; i++) {
++		if (memcmp(s + i, needle, nlen) == 0)
++			return true;
++	}
++	return false;
++}
++
++static void url_encode_append(char *out, size_t cap, size_t *pos, const char *s)
++{
++	static const char hex[] = "0123456789ABCDEF";
++	for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
++		unsigned char ch = *p;
++		if ((ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z') ||
++		    (ch >= 'a' && ch <= 'z') || ch == '-' || ch == '_' ||
++		    ch == '.' || ch == '~') {
++			if (*pos + 1U < cap)
++				out[(*pos)++] = (char)ch;
++		} else if (*pos + 3U < cap) {
++			out[(*pos)++] = '%';
++			out[(*pos)++] = hex[(ch >> 4) & 0x0fU];
++			out[(*pos)++] = hex[ch & 0x0fU];
++		}
++	}
++	if (cap > 0 && *pos < cap)
++		out[*pos] = '\0';
++}
++
  static char *render_status_payload(struct msd_ctx *ctx, bool as_html, size_t *out_len)
  {
  	size_t cap = 16384U;
-@@ -1717,8 +1751,16 @@ static char *render_status_payload(struct msd_ctx *ctx, bool as_html, size_t *ou
+@@ -1712,13 +1792,34 @@ static char *render_status_payload(struct msd_ctx *ctx, bool as_html, size_t *ou
+ 		}
+ 		buf_appendf(buf, cap, &pos, "]}\n");
+ 	} else {
++		bool has_pl = ext_playlist_installed();
++		bool has_player = ext_player_installed();
++		const char *pl_css = has_pl
++			? ".m3u{margin:14px 0;padding:12px 14px;border:1px solid #b6d4fe;border-radius:8px;background:#eef5ff;line-height:1.7}"
++			  ".m3u a{font-weight:600}.chlist{margin-top:8px;font-size:13px;color:#444}"
++			  ".chlist a{display:inline-block;margin:2px 6px 2px 0;padding:2px 6px;border:1px solid #d0d7de;border-radius:4px;text-decoration:none}"
++			: "";
+ 		buf_appendf(buf, cap, &pos,
+ 			"<!doctype html><html><head><meta charset='utf-8'>"
  			"<title>zte-iptv-msd Status</title>"
  			"<style>body{font-family:system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px}"
  			"table{width:100%%;border-collapse:collapse;margin-top:12px}"
 -			"th,td{border:1px solid #ddd;padding:8px;text-align:left;font-size:14px}</style></head><body>"
+-			"<h2>zte-iptv-msd Stream Hub</h2>"
 +			"th,td{border:1px solid #ddd;padding:8px;text-align:left;font-size:14px}"
-+			".m3u{margin:14px 0;padding:12px 14px;border:1px solid #b6d4fe;border-radius:8px;background:#eef5ff;line-height:1.7}"
-+			".m3u a{font-weight:600}.chlist{margin-top:8px;font-size:13px;color:#444}"
-+			".chlist a{display:inline-block;margin:2px 6px 2px 0;padding:2px 6px;border:1px solid #d0d7de;border-radius:4px;text-decoration:none}"
-+			"</style></head><body>"
- 			"<h2>zte-iptv-msd Stream Hub</h2>"
-+			"<div class='m3u'><b>IPTV 播放列表 / M3U：</b> <a href='/playlist.m3u'>/playlist.m3u</a>"
-+			" &nbsp;<small>备用：<a href='/iptv.m3u'>/iptv.m3u</a> · 可在 PotPlayer / VLC 中打开或下载</small>"
-+			"<div id='chlist' class='chlist'>正在加载频道列表...</div>"
-+			"<div style='font-size:12px;color:#555;margin-top:6px'>点击频道可在浏览器网页播放器打开（需支持 H.264/MSE；4K HEVC 可能无法解码，请用 PotPlayer / VLC）。</div></div>"
++			"%s</style></head><body>"
++			"<h2>zte-iptv-msd Stream Hub</h2>", pl_css);
++		if (has_pl) {
++			buf_appendf(buf, cap, &pos,
++				"<div class='m3u'><b>IPTV 播放列表 / M3U：</b> "
++				"<a href='/playlist.m3u' data-token-url='/playlist.m3u'>/playlist.m3u</a>"
++				" &nbsp;<small>备用：<a href='/iptv.m3u' data-token-url='/iptv.m3u'>/iptv.m3u</a>"
++				" · 可在 PotPlayer / VLC 中打开或下载</small>"
++				"<div id='chlist' class='chlist'>正在加载频道列表...</div>"
++				"<div style='font-size:12px;color:#555;margin-top:6px'>%s</div></div>",
++				has_player
++					? "点击频道可在浏览器网页播放器打开（需支持 H.264/MSE；4K HEVC 可能无法解码，请用 PotPlayer / VLC）。"
++					: "点击频道可直接打开单播流（请在 PotPlayer / VLC 中播放）。");
++		}
++		buf_appendf(buf, cap, &pos,
  			"<p>Uptime: %" PRIu64 "s &middot; Multicast IF: <b>%s</b> &middot; IGMP IF: <b>%s</b> &middot; Unicast/FCC IF: <b>%s</b> "
  			"&middot; Active Channels: <b>%d</b> &middot; Clients: <b>%d</b> &middot; Bitrate: <b>%.2f Mbps</b></p>"
  			"<table><tr><th>Channel / Target</th><th>State</th><th>Clients</th><th>Bitrate</th><th>Transferred</th></tr>",
-@@ -1740,7 +1782,21 @@ static char *render_status_payload(struct msd_ctx *ctx, bool as_html, size_t *ou
+@@ -1740,7 +1841,35 @@ static char *render_status_payload(struct msd_ctx *ctx, bool as_html, size_t *ou
  				h->client_count, (double)h->bitrate_kbps / 1000.0,
  				(double)h->total_bytes / 1048576.0);
  		}
 -		buf_appendf(buf, cap, &pos, "</table></body></html>\n");
 +		buf_appendf(buf, cap, &pos, "</table>");
-+		buf_appendf(buf, cap, &pos, "%s",
-+			"<script>"
-+			"fetch('/playlist.m3u').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(function(t){"
-+			"var box=document.getElementById('chlist'); if(!box)return;"
-+			"box.textContent='';"
-+			"var lines=t.split(/\\r?\\n/), name='', n=0;"
-+			"for(var i=0;i<lines.length;i++){var l=lines[i];"
-+			"if(l.indexOf('#EXTINF')===0){var p=l.lastIndexOf(','); name=p>=0?l.substring(p+1):'';}"
-+			"else if(l.indexOf('http://')===0||l.indexOf('https://')===0){n++; var x=l.indexOf('/rtp/'); if(x<0)x=l.indexOf('/udp/'); var stream=x>=0?l.substring(x):l;"
-+			"var a=document.createElement('a'); a.href='/player?url='+encodeURIComponent(stream)+'&name='+encodeURIComponent(name||stream); a.target='_blank'; a.rel='noopener noreferrer'; a.title='在浏览器网页播放器中打开'; a.textContent=name||stream; box.appendChild(a); name='';}"
-+			"}"
-+			"if(!n) box.textContent='playlist.m3u 尚未生成，请在插件「单播转换 → 播放列表获取配置」中刷新。';"
-+			"}).catch(function(){var b=document.getElementById('chlist'); if(b)b.textContent='playlist.m3u 尚未生成或加载失败';});"
-+			"</script></body></html>\n");
++		if (has_pl) {
++			buf_appendf(buf, cap, &pos, "%s",
++				"<script>(function(){"
++				"function P(n){try{return new URLSearchParams(window.location.search).get(n)||'';}catch(e){return '';}}"
++				"var T=P('token')||P('r2h-token')||'';"
++				"function W(u){if(!T)return u;if(/[?&](token|r2h-token)=/.test(u))return u;"
++				"return u+(u.indexOf('?')>=0?'&':'?')+'token='+encodeURIComponent(T);}"
++				"var L=document.querySelectorAll('[data-token-url]');"
++				"for(var i=0;i<L.length;i++)L[i].setAttribute('href',W(L[i].getAttribute('data-token-url')));");
++			buf_appendf(buf, cap, &pos, "var C=%d;", has_player ? 1 : 0);
++			buf_appendf(buf, cap, &pos, "%s",
++				"fetch(W('/playlist.m3u')).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})"
++				".then(function(t){var b=document.getElementById('chlist');if(!b)return;b.textContent='';"
++				"var ls=t.split(/\\r?\\n/),name='',n=0;"
++				"for(var i=0;i<ls.length;i++){var l=ls[i];"
++				"if(l.indexOf('#EXTINF')===0){var p=l.lastIndexOf(',');name=p>=0?l.substring(p+1):'';}"
++				"else if(l.indexOf('http://')===0||l.indexOf('https://')===0){n++;"
++				"var x=l.indexOf('/rtp/');if(x<0)x=l.indexOf('/udp/');var s=x>=0?l.substring(x):l;"
++				"var a=document.createElement('a');"
++				"a.href=C?W('/player?url='+encodeURIComponent(s)+'&name='+encodeURIComponent(name||s)):W(s);"
++				"a.target='_blank';a.rel='noopener noreferrer';"
++				"a.title=C?'在浏览器网页播放器中打开':'直接打开单播流';a.textContent=name||s;b.appendChild(a);name='';}}"
++				"if(!n)b.textContent='playlist.m3u 尚未生成，请在插件「单播转换 → 播放列表获取」中刷新。';"
++				"}).catch(function(e){var b=document.getElementById('chlist');"
++				"if(b)b.textContent='playlist.m3u 尚未生成或加载失败'+(e&&e.message?'（'+e.message+'）':'');});"
++				"})();</script>");
++		}
++		buf_appendf(buf, cap, &pos, "</body></html>\n");
  	}
  
  	*out_len = pos;
-@@ -1965,6 +2021,31 @@ static bool parse_ip_port(const char *s, struct in_addr *ip_out, uint16_t *port_
+@@ -1916,6 +2045,17 @@ static void flush_client_stream(struct http_client *c)
+ 	ep_update_client(c, EPOLLIN | EPOLLRDHUP);
+ }
+ 
++static int hex_val(char c)
++{
++	if (c >= '0' && c <= '9')
++		return c - '0';
++	if (c >= 'a' && c <= 'f')
++		return c - 'a' + 10;
++	if (c >= 'A' && c <= 'F')
++		return c - 'A' + 10;
++	return -1;
++}
++
+ static bool extract_query_param(const char *query, const char *key,
+ 				char *out, size_t out_sz)
+ {
+@@ -1928,10 +2068,22 @@ static bool extract_query_param(const char *query, const char *key,
+ 			p += klen + 1U;
+ 			const char *amp = strchr(p, '&');
+ 			size_t vlen = amp ? (size_t)(amp - p) : strlen(p);
+-			if (vlen >= out_sz)
+-				vlen = out_sz - 1U;
+-			memcpy(out, p, vlen);
+-			out[vlen] = '\0';
++			size_t i = 0, o = 0;
++			while (i < vlen && o + 1U < out_sz) {
++				char ch = p[i++];
++				if (ch == '%' && i + 1U < vlen) {
++					int hi = hex_val(p[i]);
++					int lo = hex_val(p[i + 1U]);
++					if (hi >= 0 && lo >= 0) {
++						ch = (char)((hi << 4) | lo);
++						i += 2U;
++					}
++				}
++				if (ch == '\0')
++					break;
++				out[o++] = ch;
++			}
++			out[o] = '\0';
+ 			return true;
+ 		}
+ 		const char *amp = strchr(p, '&');
+@@ -1965,6 +2117,132 @@ static bool parse_ip_port(const char *s, struct in_addr *ip_out, uint16_t *port_
  	return true;
  }
  
@@ -3301,10 +3714,111 @@ index c6a7c0f..1a4f40f 100644
 +	return true;
 +}
 +
++static bool serve_playlist(struct http_client *c, bool is_head)
++{
++	size_t plen = 0;
++	char *pbody = read_file_alloc(PLAYLIST_PATH, &plen, 4U * 1024U * 1024U);
++	if (!pbody)
++		return false;
++
++	char *body = pbody;
++	size_t blen = plen;
++
++	if (c->ctx->token[0]) {
++		char etok[288] = "";
++		size_t tpos = 0;
++		url_encode_append(etok, sizeof(etok), &tpos, c->ctx->token);
++
++		size_t lines = 0;
++		const char *p = pbody;
++		while (*p) {
++			const char *eol = strchr(p, '\n');
++			size_t len = eol ? (size_t)(eol - p) : strlen(p);
++			if ((len >= 7U && strncmp(p, "http://", 7U) == 0) ||
++			    (len >= 8U && strncmp(p, "https://", 8U) == 0)) {
++				if ((line_contains(p, len, "/rtp/") ||
++				     line_contains(p, len, "/udp/") ||
++				     line_contains(p, len, "/fcc/")) &&
++				    !line_contains(p, len, "token=") &&
++				    !line_contains(p, len, "r2h-token="))
++					lines++;
++			}
++			if (!eol)
++				break;
++			p = eol + 1;
++		}
++		/* "?token=" / "&token=" is 7 bytes plus the encoded token */
++		size_t add = 7U + strlen(etok);
++		if (lines > 0 && lines < (SIZE_MAX - plen - 1U) / add) {
++			size_t cap = plen + lines * add + 1U;
++			if (cap <= 16U * 1024U * 1024U) {
++				char *out = malloc(cap);
++				if (!out) {
++					free(pbody);
++					return false;
++				}
++				size_t opos = 0;
++				p = pbody;
++				while (*p) {
++					const char *eol = strchr(p, '\n');
++					size_t len = eol ? (size_t)(eol - p) : strlen(p);
++					bool rewrite = false;
++					if ((len >= 7U && strncmp(p, "http://", 7U) == 0) ||
++					    (len >= 8U && strncmp(p, "https://", 8U) == 0)) {
++						if ((line_contains(p, len, "/rtp/") ||
++						     line_contains(p, len, "/udp/") ||
++						     line_contains(p, len, "/fcc/")) &&
++						    !line_contains(p, len, "token=") &&
++						    !line_contains(p, len, "r2h-token="))
++							rewrite = true;
++					}
++					memcpy(out + opos, p, len);
++					opos += len;
++					if (rewrite) {
++						const char *sep = line_contains(p, len, "?") ? "&token=" : "?token=";
++						size_t slen = strlen(sep);
++						memcpy(out + opos, sep, slen);
++						opos += slen;
++						memcpy(out + opos, etok, strlen(etok));
++						opos += strlen(etok);
++					}
++					if (eol) {
++						out[opos++] = '\n';
++						p = eol + 1;
++					} else {
++						break;
++					}
++				}
++				out[opos] = '\0';
++				free(pbody);
++				body = out;
++				blen = opos;
++			}
++		}
++	}
++
++	c->static_body = body;
++	c->static_len = is_head ? 0 : blen;
++	c->static_sent = 0;
++	c->mode = CLI_STATIC_RESP;
++	c->hdr_sent = 0;
++	c->hdr_len = (size_t)snprintf(c->hdr_buf, sizeof(c->hdr_buf),
++		"HTTP/1.1 200 OK\r\n"
++		"Server: zte-iptv-msd/1.0\r\n"
++		"Content-Type: audio/x-mpegurl; charset=utf-8\r\n"
++		"Content-Disposition: inline; filename=\"playlist.m3u\"\r\n"
++		"Cache-Control: no-store\r\n"
++		"Connection: close\r\n"
++		"Content-Length: %zu\r\n\r\n",
++		blen);
++	flush_client_stream(c);
++	return true;
++}
++
  static void handle_http_request(struct http_client *c)
  {
  	char method[16] = "", url[1024] = "";
-@@ -1995,8 +2076,9 @@ static void handle_http_request(struct http_client *c)
+@@ -1995,8 +2273,9 @@ static void handle_http_request(struct http_client *c)
  		}
  	}
  
@@ -3316,45 +3830,33 @@ index c6a7c0f..1a4f40f 100644
  		size_t blen = 0;
  		c->static_body = render_status_payload(c->ctx, html, &blen);
  		if (!c->static_body) {
-@@ -2018,6 +2100,44 @@ static void handle_http_request(struct http_client *c)
+@@ -2018,6 +2297,32 @@ static void handle_http_request(struct http_client *c)
  		return;
  	}
  
 +	if (strcmp(path, "/playlist.m3u") == 0 || strcmp(path, "/iptv.m3u") == 0) {
-+		size_t plen = 0;
-+		char *pbody = read_file_alloc(PLAYLIST_PATH, &plen, 4U * 1024U * 1024U);
-+		if (!pbody) {
-+			send_http_error(c, 404, "Playlist not ready. Configure it in luci-app-zte-iptv.\n");
++		if (!ext_playlist_installed()) {
++			send_http_error(c, 404, "Playlist extension not installed. Install zte-iptv-epg-shanghai.\n");
 +			return;
 +		}
-+		c->static_body = pbody;
-+		c->static_len = is_head ? 0 : plen;
-+		c->static_sent = 0;
-+		c->mode = CLI_STATIC_RESP;
-+		c->hdr_sent = 0;
-+		c->hdr_len = (size_t)snprintf(c->hdr_buf, sizeof(c->hdr_buf),
-+			"HTTP/1.1 200 OK\r\n"
-+			"Server: zte-iptv-msd/1.0\r\n"
-+			"Content-Type: audio/x-mpegurl; charset=utf-8\r\n"
-+			"Content-Disposition: inline; filename=\"playlist.m3u\"\r\n"
-+			"Cache-Control: no-store\r\n"
-+			"Connection: close\r\n"
-+			"Content-Length: %zu\r\n\r\n", plen);
-+		flush_client_stream(c);
++		if (!serve_playlist(c, is_head))
++			send_http_error(c, 404, "Playlist not ready. Configure it in luci-app-zte-iptv.\n");
 +		return;
 +	}
 +
 +	if (strcmp(path, "/player") == 0 || strcmp(path, "/player.html") == 0) {
-+		if (!serve_static_file(c, PLAYER_HTML_PATH, "text/html; charset=utf-8",
++		if (!ext_player_installed() ||
++		    !serve_static_file(c, PLAYER_HTML_PATH, "text/html; charset=utf-8",
 +				       "no-store", 4U * 1024U * 1024U, is_head))
-+			send_http_error(c, 404, "Player page not installed. Update zte-iptv-msd.\n");
++			send_http_error(c, 404, "Player page not installed. Install zte-iptv-epg-shanghai.\n");
 +		return;
 +	}
 +
 +	if (strcmp(path, "/mpegts.min.js") == 0) {
-+		if (!serve_static_file(c, MPEGTS_JS_PATH, "application/javascript; charset=utf-8",
++		if (!ext_player_installed() ||
++		    !serve_static_file(c, MPEGTS_JS_PATH, "application/javascript; charset=utf-8",
 +				       "public, max-age=86400", 4U * 1024U * 1024U, is_head))
-+			send_http_error(c, 404, "mpegts.js not installed. Update zte-iptv-msd.\n");
++			send_http_error(c, 404, "mpegts.js not installed. Install zte-iptv-epg-shanghai.\n");
 +		return;
 +	}
 +

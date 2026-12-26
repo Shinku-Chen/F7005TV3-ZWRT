@@ -8,7 +8,7 @@
 | --- | --- | :---: | :---: | :---: | :---: | :---: |
 | PON 管理 | `luci-app-zte-pon`、`zte-pon-tools`（PonWrt 为 Airoha PON 工具） | ✅ | ✅ | ✅ | ✅ | — |
 | 硬件加速 | ZX279133 NPU（PonWrt 为 Airoha NPU；MaoWrt 为平台 HNAT / WED / NSS / PPE） | ✅ | ✅ | ✅ | ✅ | ✅ |
-| IPTV 组播 | `luci-app-zte-iptv`、`zte-iptv-omcproxy`、`zte-iptv-msd`：专网桥接 / IGMP 代理 / 组播转单播 | — | ✅ | ✅ | — | — |
+| IPTV 组播 | `luci-app-zte-iptv`、`zte-iptv-omcproxy`、`zte-iptv-msd`、`zte-iptv-epg-shanghai`：专网桥接 / IGMP 代理 / 组播转单播 / 上海电信 EPG 播放列表与 4022 网页播放器 | — | ✅ | ✅ | — | — |
 | 硬件 SQM | `luci-app-zte-sqm`：NPU 硬件队列限速（PonWrt 仅有 CAKE 队列调度） | ✅ | ✅ | ✅ | CAKE | — |
 | 行为审计 | `luci-app-zte-audit`：NPU 协同的 L7 行为审计 | — | ✅ | ✅ | — | — |
 | CPU 调频 | `cpufreq` + `luci-app-cpufreq` | ✅ | ✅ | ✅ | — | — |

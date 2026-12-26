@@ -4,7 +4,7 @@
 
 ## 版本选择
 
-- `standard` 默认选择 40 个必选包。完整依赖由 ZWRT 解析。
+- `standard` 默认选择 41 个必选包（含可选扩展包 `zte-iptv-epg-shanghai`，为上海电信 EPG 播放列表与 4022 网页播放器提供支持；核心 `zte-iptv-msd` 保持 GPL-2.0-only，扩展包声明 Apache-2.0 与 ucode/curl/openssl-util/ip-full/ip-bridge/kmod-macvlan 等运行时依赖）。完整依赖由 ZWRT 解析。
 - `full` 在此基础上增加 `configs/plugins-full.conf` 中的 4 个包（OpenClash 与网络诊断工具，使用上游 feeds）。Full 不再打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组播转 HTTP 使用 Standard 已预装的 `zte-iptv-msd`（单播转换）。Full 关闭 Ruby YJIT，避免额外 Rust 构建依赖。夸克 WebDAV 不再预装，可在设备上的 iStore 按需安装。
 - `both` 并行构建两版。按 artifact 名称中的版本区分，解压到不同目录，内部固件文件名相同。名称中含 `config` 的产物不含固件。
 
@@ -15,7 +15,7 @@
 在 GitHub Actions 中手动运行 Build ZWRT F7005TV3 firmware（仅支持 `workflow_dispatch`，不会随 push 或定时自动构建；等上游 ZWRT 更新后再手动触发）。默认锁定已核对的 ZWRT 提交，升级上游时可指定其他提交、标签或分支。先用 `check_only` 验证依赖选择，取消勾选后执行完整编译。两种模式都会记录源码版本、插件清单和配置差异。只有完整编译通过检查才会上传升级包、manifest、metadata.json 和 SHA256SUMS.txt。不会自动发布 Release。
 
 - `configs/base.config` 选择机型、APK、SquashFS 和简体中文。
-- `configs/plugins.conf` 选择通用软件，`configs/plugins-zte_f7005tv3.conf` 保留光猫驱动、PON、IPTV、SQM 和审计。每行一个必选包名。临时增选可用 `extra_packages`。
+- `configs/plugins.conf` 选择通用软件，`configs/plugins-zte_f7005tv3.conf` 保留光猫驱动、PON、IPTV（含 `luci-app-zte-iptv`、`zte-iptv-msd`、`zte-iptv-epg-shanghai`、`zte-iptv-omcproxy`）、SQM 和审计。每行一个必选包名。临时增选可用 `extra_packages`。IPTV 播放列表/网页播放器全部在插件页面配置；设置 `zte_msd.main.token` 后 4022 所有路径统一需要 `?token=...`，默认 token 为空。
 - `configs/packages.extra.conf` 按仓库、提交、包目录锁定第三方源码。更新前检查包版本、许可证及依赖。构建脚本将其复制到 ZWRT 的 `package/shinku/`，避免生成无效的 iStore 系统软件源。
 - 在干净的 ZWRT 源码根目录运行 `bash /path/to/F7005TV3-ZWRT/scripts/prepare.sh` 可以复现标准版配置阶段，增强版在该命令前加 `EDITION=full`。脚本会修改该源码树，仅用于一次性构建目录。
 

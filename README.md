@@ -29,7 +29,7 @@
 
 当前构建配置不预装夸克 WebDAV，可从 iStore 按需安装。[查看五版功能对比](#固件功能对比)
 
-当前构建会在固定 ZWRT 提交（`d8a3519`）上应用 `patches/zte-iptv-a-b-hybrid.patch`，为 `luci-app-zte-iptv` 增加上海电信 A+B 混合口桥接（`ipoe_bridge_hybrid`）、A 面 DHCP Option 125 预设、电脑看直播（仅直播 MSD，自动创建 `br-lan.85`）、上海电信 EPG 自动获取 M3U 播放列表（`http://<光猫IP>:4022/playlist.m3u`）与 4022 网页播放器（`/player`，自托管 mpegts.js + MSE；4K HEVC 请用 PotPlayer/VLC）。A+B 混合口 + 仅直播 MSD 已通过 [fxfall/ZWRT#618](https://github.com/fxfall/ZWRT/pull/618) 合入上游 `next`（`ee027bb`）；播放列表/网页播放器功能见上游 PR [fxfall/ZWRT#621](https://github.com/fxfall/ZWRT/pull/621)（未合并前由本仓库补丁携带）。配置步骤、实测状态及 UserID/SN/MAC 抓包获取方法见 [上海电信 A+B 双平面 IPTV 配置](docs/iptv-shanghai.md)（2026-12-26 实测：机顶盒点播、回看、连续直播正常；电脑 PotPlayer 直播正常；EPG 自动播放列表生成 217 个频道并正常播放）。
+当前构建会在固定 ZWRT 提交（`d8a3519`）上应用 `patches/zte-iptv-a-b-hybrid.patch`，为 `luci-app-zte-iptv` 增加上海电信 A+B 混合口桥接（`ipoe_bridge_hybrid`）、A 面 DHCP Option 125 预设、电脑看直播（仅直播 MSD，自动创建 `br-lan.85`）、上海电信 EPG 自动获取 M3U 播放列表（`http://<光猫IP>:4022/playlist.m3u`）与 4022 网页播放器（`/player`，自托管 mpegts.js + MSE；4K HEVC 请用 PotPlayer/VLC）。EPG 拉取器与网页播放器已拆分为可选扩展包 `zte-iptv-epg-shanghai`（Apache-2.0，Standard/Full 配置均已选中），核心 `zte-iptv-msd`（GPL-2.0-only）仅在检测到扩展文件时暴露相关路由；设置 `zte_msd.main.token` 时所有 4022 路径统一要求 `?token=...`，状态页/播放器/M3U 自动透传 token（默认 token 为空）。A+B 混合口 + 仅直播 MSD 已通过 [fxfall/ZWRT#618](https://github.com/fxfall/ZWRT/pull/618) 合入上游 `next`（`ee027bb`）；播放列表/网页播放器功能见上游 PR [fxfall/ZWRT#621](https://github.com/fxfall/ZWRT/pull/621)（未合并前由本仓库补丁携带）。配置步骤、实测状态及 UserID/SN/MAC 抓包获取方法见 [上海电信 A+B 双平面 IPTV 配置](docs/iptv-shanghai.md)（2026-12-26 实测：机顶盒点播、回看、连续直播正常；电脑 PotPlayer 直播正常；EPG 自动播放列表生成 217 个频道并正常播放；2026-12-27 复测拆包暴露、token 开/关、M3U/播放器 token 透传、trap 清理与 A+B 无回归均通过）。
 
 在 [GitHub Actions](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/workflows/build.yml) 的成功构建中按版本下载名称含 `firmware` 的压缩包（保留 30 天）。工作流仅手动触发。两版解压后的文件同名，请分目录保存。
 
@@ -74,6 +74,6 @@ Full 不再打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组�
 - **构建与对比参考**　[ZWRT-AutoBuild](https://github.com/XL89757/ZWRT-AutoBuild)（构建与校验）、[MaoWrt](https://github.com/huladabang/MaoWrt)（插件组合与主题）、[PonWrt](https://github.com/pbs05/ponwrt)（功能对比）。
 - **两版共用插件**　[MaoFan 主题](https://github.com/huladabang/luci-theme-maofan)、[iStore](https://github.com/istoreos/istore)、[指定网关](https://github.com/huladabang/luci-app-device-gateway)。
 - **Full 扩展**　[OpenClash](https://github.com/vernesong/OpenClash)（含 Mihomo 内核）。
-- **IPTV 插件补丁**　[fxfall/ZWRT#618](https://github.com/fxfall/ZWRT/pull/618)（已合入上游 `next`）增加 A+B 混合口桥接与仅直播 MSD，[fxfall/ZWRT#621](https://github.com/fxfall/ZWRT/pull/621) 增加上海电信 EPG 播放列表；本仓库以 `patches/zte-iptv-a-b-hybrid.patch` 形式在固定 `d8a3519` 上携带。
+- **IPTV 插件补丁**　[fxfall/ZWRT#618](https://github.com/fxfall/ZWRT/pull/618)（已合入上游 `next`）增加 A+B 混合口桥接与仅直播 MSD，[fxfall/ZWRT#621](https://github.com/fxfall/ZWRT/pull/621) 增加上海电信 EPG 播放列表与网页播放器（可选扩展包 `zte-iptv-epg-shanghai` 与 4022 token 透传）；本仓库以 `patches/zte-iptv-a-b-hybrid.patch` 形式在固定 `d8a3519` 上携带。
 - **刷机工具**　[zteOnu](https://github.com/Septrum101/zteOnu) 用于免拆机流程中的原厂 Telnet 准备。
 - **GitHub Actions**　[free-disk-space](https://github.com/lumbroso-commons/free-disk-space)、[actions/checkout](https://github.com/actions/checkout)、[actions/upload-artifact](https://github.com/actions/upload-artifact)。
