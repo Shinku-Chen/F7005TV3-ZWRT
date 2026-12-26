@@ -29,6 +29,8 @@
 
 当前构建配置不预装 Tailscale 和夸克 WebDAV，可从 iStore 按需安装。[查看五版功能对比](#固件功能对比)
 
+当前构建会在固定 ZWRT 提交（`d8a3519`）上应用 `patches/zte-iptv-a-b-hybrid.patch`，为 `luci-app-zte-iptv` 增加上海电信 A+B 混合口桥接（`ipoe_bridge_hybrid`）与 A 面 DHCP Option 125 预设；上游 PR 见 [fxfall/ZWRT#618](https://github.com/fxfall/ZWRT/pull/618)（未合并前由本仓库补丁携带）。配置步骤与实测状态见 [上海电信 A+B 双平面 IPTV 配置](docs/iptv-shanghai.md)。
+
 在 [GitHub Actions](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/workflows/build.yml) 的成功构建中按版本下载名称含 `firmware` 的压缩包（保留 30 天）。工作流仅手动触发。两版解压后的文件同名，请分目录保存。
 
 升级前先备份配置和应用数据，按[构建与升级说明](docs/standard.md)核对校验值和机型，再通过 LuCI 上传 `*-sysupgrade.bin`。无需套用首次刷机的内核修补步骤。
@@ -59,7 +61,7 @@
 | 网络诊断 | — | — | tcpdump、iperf3、mtr | tcpdump、iperf3 | — |
 | USB 轻 NAS | — | — | — | — | 仅 USB 机型 |
 
-[插件明细与对比依据](docs/comparison.md) · [设备与分区](docs/device.md) · [插件与 IPTV 配置记录](docs/plugins.md) · [构建配置](configs/)
+[插件明细与对比依据](docs/comparison.md) · [设备与分区](docs/device.md) · [插件与 IPTV 配置记录](docs/plugins.md) · [上海电信 A+B 双平面 IPTV](docs/iptv-shanghai.md) · [构建配置](configs/)
 
 ## 参考帖子
 
@@ -72,5 +74,6 @@
 - **构建与对比参考**　[ZWRT-AutoBuild](https://github.com/XL89757/ZWRT-AutoBuild)（构建与校验）、[MaoWrt](https://github.com/huladabang/MaoWrt)（插件组合与主题）、[PonWrt](https://github.com/pbs05/ponwrt)（功能对比）。
 - **两版共用插件**　[MaoFan 主题](https://github.com/huladabang/luci-theme-maofan)、[iStore](https://github.com/istoreos/istore)、[指定网关](https://github.com/huladabang/luci-app-device-gateway)。
 - **Full 扩展**　[OpenClash](https://github.com/vernesong/OpenClash)（含 Mihomo 内核）、[XUPnPD 管理页](https://github.com/Kuron88/luci-app-xupnpd)。
+- **IPTV 插件补丁**　[fxfall/ZWRT#618](https://github.com/fxfall/ZWRT/pull/618) 增加 A+B 混合口桥接模式（本仓库以 `patches/zte-iptv-a-b-hybrid.patch` 形式携带）。
 - **刷机工具**　[zteOnu](https://github.com/Septrum101/zteOnu) 用于免拆机流程中的原厂 Telnet 准备。
 - **GitHub Actions**　[free-disk-space](https://github.com/lumbroso-commons/free-disk-space)、[actions/checkout](https://github.com/actions/checkout)、[actions/upload-artifact](https://github.com/actions/upload-artifact)。

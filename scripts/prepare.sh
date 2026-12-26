@@ -9,6 +9,14 @@ case "$edition" in
     standard|full) ;;
     *) echo "Invalid edition: $edition" >&2; exit 1 ;;
 esac
+
+# Apply the local luci-app-zte-iptv A+B hybrid port patch on the pinned ZWRT
+# checkout (upstream PR: https://github.com/fxfall/ZWRT/pull/618).
+hybrid_patch="$recipe/patches/zte-iptv-a-b-hybrid.patch"
+echo "Applying $(basename "$hybrid_patch")"
+git apply --check "$hybrid_patch"
+git apply "$hybrid_patch"
+
 mkdir -p package/shinku
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
