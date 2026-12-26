@@ -98,8 +98,8 @@ while read -r pkg; do
 done < shinku-packages.txt
 
 make defconfig
-if grep -Fxq 'CONFIG_PACKAGE_ethtool=y' .config; then
-    echo 'ethtool conflicts with ethtool-full' >&2
+if grep -Fxq 'CONFIG_PACKAGE_ethtool-full=y' .config; then
+    echo 'ethtool-full conflicts with ethtool' >&2
     exit 1
 fi
 missing=0

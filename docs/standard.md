@@ -21,7 +21,7 @@
 
 两版首次初始化默认使用 MaoFan，也可切换至 Argon、Design 或 Bootstrap。Argon 仅注册主题并迁移自身配置。后续保留配置升级时，若已保留 luci.main.shinku_initialized 标记，会沿用原来的主题选择。
 
-两版都内置 UPnP 管理页，默认关闭服务，保留已有配置时沿用原设置。ethtool-full 替代精简版，命令仍为 `ethtool`。不要在 `extra_packages` 中重复指定精简版。
+两版都内置 UPnP 管理页，默认关闭服务，保留已有配置时沿用原设置。网卡诊断使用与上游 ZWRT 一致的 `ethtool`，不预装 `ethtool-full`；不要在 `extra_packages` 中指定 `ethtool-full`。
 
 固件不会写入个人网络、PON 认证、桥接、DHCP 或网关规则。指定网关通过本机 dnsmasq 分发 DHCPv4 选项，纯桥接时应在实际的 DHCP 服务器上配置。iStore 随镜像安装，在线目录和软件下载仍要求光猫本机能联网。
 

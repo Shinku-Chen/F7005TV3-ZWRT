@@ -17,7 +17,7 @@
 | 指定网关 | `luci-app-device-gateway`：通过本机 dnsmasq 下发 DHCPv4 网关选项 | — | ✅ | ✅ | — | ✅ |
 | iStore | `luci-app-store` 及 taskd 运行时（在线目录需本机能联网） | — | ✅ | ✅ | — | ✅ |
 | UPnP | `luci-app-upnp` + miniupnpd，默认关闭 | — | ✅ | ✅ | ✅ | ✅ |
-| 网卡诊断 | `ethtool-full`（命令仍为 `ethtool`） | ethtool | ✅ | ✅ | ✅ | — |
+| 网卡诊断 | `ethtool`（与上游 ZWRT 对齐） | ethtool | ✅ | ✅ | ✅ | — |
 | 日常管理 | 文件管理器、ttyd 网页终端、nlbwmon 流量统计、软件包管理 | 软件包管理 | ✅ | ✅ | 软件包管理 | ✅ |
 | 代理工具 | Full 内置 OpenClash + ARM64 Mihomo 核心；MaoWrt 的 CI 禁止代理插件 | — | — | ✅ | — | — |
 | 夸克 WebDAV | `quark-webdav-lite`（iStore 按需安装） | — | — | — | — | ✅ |

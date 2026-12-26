@@ -54,7 +54,7 @@ Full 不再打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组�
 | 指定网关 | — | ✅ | ✅ | — | ✅ |
 | iStore | — | ✅ | ✅ | — | ✅ |
 | UPnP | — | ✅ | ✅ | ✅ | ✅ |
-| 网卡诊断 | ethtool | ethtool-full | ethtool-full | ethtool-full | — |
+| 网卡诊断 | ethtool | ethtool | ethtool | ethtool-full | — |
 | 日常管理 | 软件包管理 | ✅ | ✅ | 软件包管理 | ✅ |
 | OpenClash + Mihomo | — | — | ✅ | — | — |
 | 夸克 WebDAV | — | — | — | — | ✅ |
