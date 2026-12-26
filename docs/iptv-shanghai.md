@@ -71,7 +71,7 @@ A+B 混合口启用后，可由 `zte-iptv-msd` 加入直播组播并通过 HTTP 
 | FCC 快速切台 | `enable_fcc` | `0`（关闭） |
 | RTSP 回看代理 | `enable_rtsp` | `0`（关闭） |
 
-插件会自动执行 `bridge vlan add dev br-lan vid 85 tagged self`、创建 `br-lan.85`（`10.254.254.2/30`）、重启 MSD；`mcast_iface=auto` 由本仓库补丁中的 `zte-iptv-msd` init 解析为 `br-lan.85`（1.0.0-r9）。无需手工建 VLAN 接口。
+插件会自动执行 `bridge vlan add dev br-lan vid 85 tagged self`、创建 `br-lan.85`（`10.254.254.2/30`）、重启 MSD；`mcast_iface=auto` 由本仓库补丁中的 `zte-iptv-msd` init 解析为 `br-lan.85`（1.0.0-r10）。无需手工建 VLAN 接口。
 
 ### 播放 URL 与验证
 
@@ -90,7 +90,7 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 
 ## 上海电信 EPG 自动获取播放列表与 4022 M3U 入口
 
-`zte-iptv-msd` 内置播放列表拉取器（本仓库补丁版 `luci-app-zte-iptv 2.0.0-r22` / `zte-iptv-msd 1.0.0-r9`，上游 PR #621）：在插件页面填写本机机顶盒认证参数并启用后，后台定时走完 `4kLogAuth → ottauth → EPG` 认证链，解析频道名与组播地址并生成 M3U；全部配置归属 `zte_msd.main` 与 LuCI 页面，无需 Python 或手工脚本。**仓库、预设与文档不包含真实 UserID / SN / MAC**。
+`zte-iptv-msd` 内置播放列表拉取器与 4022 网页播放器（本仓库补丁版 `luci-app-zte-iptv 2.0.0-r22` / `zte-iptv-msd 1.0.0-r10`，上游 PR #621）：在插件页面填写本机机顶盒认证参数并启用后，后台定时走完 `4kLogAuth → ottauth → EPG` 认证链，解析频道名与组播地址并生成 M3U；全部配置归属 `zte_msd.main` 与 LuCI 页面，无需 Python 或手工脚本。**仓库、预设与文档不包含真实 UserID / SN / MAC**。
 
 ### 页面配置预设
 
@@ -113,12 +113,15 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 
 ### HTTP 入口与生成机制
 
-- `http://<光猫主 LAN IP>:4022/`（`/index.html`、`/status` 同页）：状态页，显示 M3U 链接与频道按钮；
+- `http://<光猫主 LAN IP>:4022/`（`/index.html`、`/status` 同页）：状态页，显示 M3U 链接与频道按钮；加载成功后清空“正在加载频道列表...”占位文字，仅当 `playlist.m3u` 不存在/加载失败时显示提示；点击频道按钮打开 `/player?url=<流路径>&name=<频道名>`；
+- `http://<光猫主 LAN IP>:4022/player`（`/player.html` 同页，`zte-iptv-msd 1.0.0-r10` 起）：HTML5 网页播放器，使用本机自托管 `/mpegts.min.js`（mpegts.js 1.8.0，Apache-2.0，位于 `/usr/share/zte-iptv-msd/`）＋ MSE 播放 `/rtp/<组播IP>:<端口>` 直播流；包含 `<video controls>`、返回频道列表、频道名/流地址、加载/错误提示、重新连接按钮以及 PotPlayer/VLC 直链与 M3U 链接。仅允许同源 `/rtp/...` 或 `/udp/...`，不依赖公网 CDN；`mpegts.LICENSE` 随包安装；
+- `http://<光猫主 LAN IP>:4022/mpegts.min.js`：自托管 mpegts.js 静态资源（`application/javascript; charset=utf-8`，缓存 1 天）；
 - `http://<光猫主 LAN IP>:4022/playlist.m3u`（别名 `/iptv.m3u`）：实时读取最新 M3U，返回 `Content-Type: audio/x-mpegurl; charset=utf-8`，可在 PotPlayer / VLC 中直接「打开 URL」或下载；
 - 每次拉取在 `br-lan.85` 上临时创建 `bp85` macvlan，一次性 DHCP 获取 B 面地址并只加运营商认证/EPG 网段路由（不装默认路由），结束后删除；不影响主 WAN、`br-lan.85` 与机顶盒；
 - 频道名来自 EPG JSON，与 `ottauth` channelArray 按 PID 零填充匹配（含 4K 名称映射；EPG 未收录频道显示 `频道 <编号>`）；
 - 输出 `/var/run/zte-iptv-msd/playlist.m3u` 与 `playlist.status.json`；失败时保留上一份有效 M3U 并记录错误，约 60 秒后重试；`playlist_interval=0` 时 MSD 重启保留旧 M3U 且不自动请求认证。
 - 4022 的 `/playlist.m3u`（及 `/`、`/iptv.m3u`、`/rtp/...`）当前默认未设置 `zte_msd.main.token`，**无 token/鉴权**，匿名请求即返回 `200`，对能访问 4022 的局域网设备开放；仅应在可信局域网使用。
+- 网页播放器/占位修复实测：`GET /` 返回 200，无头 Edge 执行页面 JS 后 DOM 不再含“正在加载频道列表...”占位文字、频道按钮指向 `/player?url=...&name=...`；`/player?...` 返回 200、`/mpegts.min.js` 返回 200（273,227 字节）；`/playlist.m3u` 仍为 200/217 条，`/rtp/...` 拉流正常。浏览器实际解码取决于编码：H.264 通常可播，4K HEVC 可能黑屏/报错，页面会提示改用 PotPlayer/VLC 或 M3U。
 
 ### 实测结果（2026-12-26）
 
@@ -130,7 +133,7 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 - `playlist_interval=0` 重启 MSD 保留旧 M3U 且无自动请求；恢复 `900` 并重启后自动重新拉取；
 - `apply-msd`、停止后重新启用、模拟 `lan` hotplug 后均自动重建 `br-lan.85`、重启 MSD 并重新拉取；A 面租约 `192.168.1.210`、A+B 桥接与 NPU L2 slot 保持正常。
 
-**限制**：仅内置上海电信 EPG 自动认证（无数据源选择或自定义 URL 源）；仅直播列表；FCC/RTSP 回看未启用；EPG 未收录频道使用 `频道 <编号>`；其它地区/运营商未验证。
+**限制**：仅内置上海电信 EPG 自动认证（无数据源选择或自定义 URL 源）；仅直播列表；FCC/RTSP 回看未启用；EPG 未收录频道使用 `频道 <编号>`；其它地区/运营商未验证；浏览器网页播放器依赖 mpegts.js + MSE/H.264，4K HEVC 等不支持的编码请改用 PotPlayer/VLC（无公网 CDN fallback）。
 
 ## 验证要点
 
