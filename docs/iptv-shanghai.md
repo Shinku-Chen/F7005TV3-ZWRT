@@ -90,7 +90,7 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 
 ## 上海电信 EPG 自动获取播放列表与 4022 M3U 入口
 
-`zte-iptv-msd` 内置播放列表拉取器（本仓库补丁版 `luci-app-zte-iptv 2.0.0-r22` / `zte-iptv-msd 1.0.0-r9`，上游 PR #621）：在插件页面填写本机机顶盒认证参数并启用后，后台定时走完 `4kLogAuth → ottauth → EPG` 认证链，解析频道名与组播地址并生成 M3U；全部配置归属 `zte_msd.main` 与 LuCI 页面，无需 Python 或手工脚本。**仓库、预设与文档不包含真实 UserID / SN / MAC / B 面 IP**。
+`zte-iptv-msd` 内置播放列表拉取器（本仓库补丁版 `luci-app-zte-iptv 2.0.0-r22` / `zte-iptv-msd 1.0.0-r9`，上游 PR #621）：在插件页面填写本机机顶盒认证参数并启用后，后台定时走完 `4kLogAuth → ottauth → EPG` 认证链，解析频道名与组播地址并生成 M3U；全部配置归属 `zte_msd.main` 与 LuCI 页面，无需 Python 或手工脚本。**仓库、预设与文档不包含真实 UserID / SN / MAC**。
 
 ### 页面配置预设
 
@@ -99,13 +99,11 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 | 配置项 | UCI 键（`zte_msd.main`） | 预设 / 说明 |
 | :--- | :--- | :--- |
 | 启用播放列表自动获取 | `playlist_enabled` | `1`（默认 `0`） |
-| 数据源 | `playlist_source` | `shanghai_epg` |
 | Auth Host | `playlist_auth_host` | `222.68.208.73:7001` |
 | 自动刷新间隔（秒） | `playlist_interval` | `900`；`0` 表示仅手动刷新（小于 60 秒按 60 秒处理） |
-| 机顶盒 UserID / SN / MAC / B 面 IP | `playlist_userid` / `playlist_sn` / `playlist_mac` / `playlist_stb_ip` | 由用户在本机页面填写；B 面 IP 在机顶盒重新拨号变化后需更新 |
-| 预留 URL 源 | `playlist_url` | 预留，当前未启用 |
+| 机顶盒 UserID / SN / MAC | `playlist_userid` / `playlist_sn` / `playlist_mac` | 由用户在本机页面填写 |
 
-页面「一键填入上海电信预设」仅填入数据源、Auth Host 与刷新间隔，不含真实凭证。填写机顶盒参数后点击「**启用并应用单播转换**」保存并启动后台刷新；「**立即刷新播放列表**」会先保存当前 MSD 表单并立即拉取一次。状态卡片显示最近成功时间、频道数、错误信息、M3U 地址与刷新/下载按钮。
+页面「一键填入上海电信预设」仅填入 Auth Host 与刷新间隔，不含真实凭证。仅内置上海电信 EPG（无数据源选择或自定义 URL 字段）；`ottauth` 认证不要求也不发送机顶盒 B 面 IP，页面与 UCI 中不展示、不保存该字段（旧版遗留键会在 `apply-msd` 时清理）。填写机顶盒 UserID / SN / MAC 后点击「**启用并应用单播转换**」保存并启动后台刷新；「**立即刷新播放列表**」会先保存当前 MSD 表单并立即拉取一次。状态卡片显示最近成功时间、频道数、错误信息、M3U 地址与刷新/下载按钮。
 
 ### HTTP 入口与生成机制
 
@@ -118,13 +116,14 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 ### 实测结果（2026-12-26）
 
 - 仅通过插件页面/UCI 配置，`zte-iptv-ctl playlist-refresh` 返回 `{"ok":true}`，生成 **217 个频道**（约 36 KB M3U）；
+- IP 字段实测（2026-12-26）：`ottauth` authenticator 的 IP 字段分别使用 省略、空串、`0.0.0.0`、`000.000.000.000`、bp85 临时 DHCP 地址（原样/补零）、机顶盒真实 IP（补零/原样）与任意错误 IP，均成功返回完整 217 频道列表；确认认证服务器不校验该字段，因此认证请求不发送 IP，`playlist_stb_ip`/`playlist_source`/`playlist_url` 已从 UI、UCI、默认配置和代码移除；
 - `curl -D - http://192.168.1.1:4022/playlist.m3u` 返回 `200 OK` 与 `audio/x-mpegurl; charset=utf-8`，条目均为 `http://192.168.1.1:4022/rtp/...`；`/` 返回 200；
 - 使用 M3U 中 CCTV-13HD（`233.18.204.79:5140`）：电脑 `curl --max-time 6` 收到 6.7 MB / 35,847 个 188B TS 包（0 同步错误）；PotPlayer 打开同一 URL 实际播放，MSD status 显示 `active_channels=1`、客户端 `192.168.1.100`、约 9 Mbps、bytes 3 秒由 16.9 MB 增至 20.3 MB；
 - 失败回退：将 Auth Host 改为不可达地址，刷新失败但 M3U MD5 不变，旧 `last_success` 与 217 频道计数保留；恢复后成功；
 - `playlist_interval=0` 重启 MSD 保留旧 M3U 且无自动请求；恢复 `900` 并重启后自动重新拉取；
 - `apply-msd`、停止后重新启用、模拟 `lan` hotplug 后均自动重建 `br-lan.85`、重启 MSD 并重新拉取；A 面租约 `192.168.1.210`、A+B 桥接与 NPU L2 slot 保持正常。
 
-**限制**：仅实现 `shanghai_epg` 数据源；仅直播列表；FCC/RTSP 回看未启用；EPG 未收录频道使用 `频道 <编号>`；B 面 IP 变化需手动更新；其它地区/运营商未验证。
+**限制**：仅内置上海电信 EPG 自动认证（无数据源选择或自定义 URL 源）；仅直播列表；FCC/RTSP 回看未启用；EPG 未收录频道使用 `频道 <编号>`；其它地区/运营商未验证。
 
 ## 验证要点
 
@@ -181,8 +180,8 @@ ubus call luci.zte-iptv status
 | A 平面认证 DHCP 不成功 | 确认模式是 `ipoe_bridge_hybrid`（不是 `ipoe_bridge`）；`lan2` 仍在 `br-lan`；`dhcp.lan.dhcp_option_force` 含 125 且 dnsmasq 已重载 |
 | 点播/回看不稳定或直播一段时间停止 | 查看 `/sys/kernel/debug/zx279133-l2br`，若为 `reject ... br_vid=85 ... multi_pon_ports`，重新 `zte-iptv-ctl apply`（或 `hybrid-sync`）让 `pon.51` 恢复 `learning off flood off`；检查 `multicast_snooping=0`。该根因已修复，修复后点播、回看与连续直播实测正常 |
 | 电脑 `/rtp/...` 无流 / MSD 没有解析到 br-lan.85 | 确认 MSD 已启用且模式为 `ipoe_bridge_hybrid`；确认 `/sys/class/net/br-lan.85` 存在且 `bridge vlan show dev br-lan` 含 `85`（self tagged）。可执行 `zte-iptv-ctl apply-msd` 恢复；`status.json` 应显示 `mcast_iface: br-lan.85` |
-| 播放列表拉取失败 / `playlist.m3u` 404 | 确认「播放列表获取」已启用并填写正确 UserID/SN/MAC/B 面 IP 与 Auth Host；确认仅直播 MSD 已启用且 `br-lan.85` 存在；先点「立即刷新播放列表」，再查看状态卡片的 `last_error` 或 `ubus call luci.zte-iptv status` 的 `playlist.status`。若 4022 根路径 `/` 仍为 404，说明设备上的 MSD 二进制不是本补丁版，需重新刷入/部署本仓库固件 |
-| 换了机顶盒或重新拨号后无法认证 | B 面 DHCP 地址可能变化，更新页面「机顶盒 B 面 IP」后重新刷新；若认证账号/MAC/SN 变化也需同步更新；不要在公开渠道贴出真实参数 |
+| 播放列表拉取失败 / `playlist.m3u` 404 | 确认「播放列表获取」已启用并填写正确 UserID/SN/MAC 与 Auth Host；确认仅直播 MSD 已启用且 `br-lan.85` 存在；先点「立即刷新播放列表」，再查看状态卡片的 `last_error` 或 `ubus call luci.zte-iptv status` 的 `playlist.status`。若 4022 根路径 `/` 仍为 404，说明设备上的 MSD 二进制不是本补丁版，需重新刷入/部署本仓库固件 |
+| 换了机顶盒后无法认证 | 更新页面中的机顶盒 UserID / SN / MAC 后重新刷新；不要在公开渠道贴出真实参数 |
 | 组播卡顿/重复 | 确认 `multicast_snooping=0`、`multicast_querier=0`；`40-zte-mcast` 会重开 snooping，插件 hotplug/init 延迟同步会关回；`logread` 可查 |
 | 管理口失联 | 确认未把 `vlan_filtering=1`/bridge-vlan 持久化进 UCI `network`；插件仅运行时配置 |
 

@@ -12,7 +12,7 @@ index b240a1f..19785a8 100644
  
  define Package/luci-app-zte-iptv/prerm
 diff --git a/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js b/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js
-index 84f1464..def682e 100644
+index 84f1464..6643f01 100644
 --- a/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js
 +++ b/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js
 @@ -9,6 +9,7 @@
@@ -91,7 +91,7 @@ index 84f1464..def682e 100644
  			} else if (mode === 'ipoe_wan_only') {
  				c1Tone = ipoe.up ? 'ok' : 'warn';
  				c1Badge = ipoe.up ? _('纯上游已就绪') : _('正在拨号...');
-@@ -757,6 +798,119 @@ return view.extend({
+@@ -757,6 +798,118 @@ return view.extend({
  		}
  	},
  
@@ -149,7 +149,6 @@ index 84f1464..def682e 100644
 +
 +	applyPlaylistPreset: function() {
 +		var self = this;
-+		uci.set('zte_msd', 'main', 'playlist_source', 'shanghai_epg');
 +		uci.set('zte_msd', 'main', 'playlist_auth_host', '222.68.208.73:7001');
 +		uci.set('zte_msd', 'main', 'playlist_interval', '900');
 +		if (!this.msdMap)
@@ -159,7 +158,7 @@ index 84f1464..def682e 100644
 +		}).then(function() {
 +			syncUiChangesIndicator();
 +			ui.addTimeLimitedNotification(null, E('p',
-+				_('已填入上海电信 EPG 预设（数据源 shanghai_epg、Auth Host 222.68.208.73:7001、刷新间隔 900 秒）。请手动填写机顶盒 UserID / SN / MAC / B 面 IP 并启用播放列表获取后保存。')), 5000, 'notice');
++				_('已填入上海电信 EPG 预设（认证服务器 222.68.208.73:7001、刷新间隔 900 秒）。请填写本机机顶盒 UserID / SN / MAC 并启用播放列表获取后保存。')), 5000, 'notice');
 +		}).catch(function(err) {
 +			ui.addNotification(null, E('p',
 +				_('填入播放列表预设失败：%s').format(err && err.message ? err.message : String(err))), 'warning');
@@ -211,7 +210,7 @@ index 84f1464..def682e 100644
  	renderOltHintBar: function(st) {
  		var self = this;
  		var pon = (st && st.pon) || {};
-@@ -880,12 +1034,16 @@ return view.extend({
+@@ -880,12 +1033,16 @@ return view.extend({
  		var ipoe = (st && st.ipoe) || {};
  		var brLan = (st && st.br_lan) || {};
  		var brIptv = (st && st.br_iptv) || {};
@@ -229,7 +228,7 @@ index 84f1464..def682e 100644
  				p.carrier ? E('small', { 'style': 'opacity:0.75;' }, fmtPortSpeed(p)) : ''
  			]);
  		});
-@@ -893,7 +1051,23 @@ return view.extend({
+@@ -893,7 +1050,23 @@ return view.extend({
  		var ipoeMainText, ipoeSubNodes;
  		if (!enabled && !active) {
  			ipoeMainText = _('专网通道未启用');
@@ -254,7 +253,7 @@ index 84f1464..def682e 100644
  		} else if (mode === 'ipoe_bridge' && !st.bridge_router_ipoe) {
  			var bridgeDesc = (st.wan_dev || 'pon') + '.' + (st.vlan_id || '-');
  			if (st.mcast_vlan)
-@@ -923,7 +1097,7 @@ return view.extend({
+@@ -923,7 +1096,7 @@ return view.extend({
  
  		var briptvMembers = Array.isArray(brIptv.ports) && brIptv.ports.length ? brIptv.ports.join(', ') : _('无（全屋共享 br-lan）');
  		var headerBtns = [];
@@ -263,7 +262,7 @@ index 84f1464..def682e 100644
  			headerBtns.push(E('button', {
  				'type': 'button',
  				'class': 'btn cbi-button cbi-button-action',
-@@ -960,7 +1134,8 @@ return view.extend({
+@@ -960,7 +1133,8 @@ return view.extend({
  				E('div', { 'class': 'ziptv-tile' }, [
  					E('div', { 'class': 'ziptv-tile-label' }, _('物理网口归属与防锁死监控')),
  					E('div', { 'class': 'ziptv-tile-main' },
@@ -273,7 +272,7 @@ index 84f1464..def682e 100644
  					E('div', { 'class': 'ziptv-tile-sub' }, [
  						brIptv.present ? E('div', {},
  							(brIptv.ipaddr ? (_('专网地址：') + brIptv.ipaddr + ' · ') : '') +
-@@ -1093,6 +1268,67 @@ return view.extend({
+@@ -1093,6 +1267,67 @@ return view.extend({
  		var ucastIf = d.ucast_iface || 'any';
  		var hasSepIgmp = !!(d.igmp_iface && d.igmp_iface !== d.mcast_iface);
  
@@ -341,7 +340,7 @@ index 84f1464..def682e 100644
  		return E('div', { 'class': 'ziptv-status-card' }, [
  			E('div', { 'class': 'ziptv-header' }, [
  				E('div', { 'class': 'ziptv-title-row' }, [
-@@ -1151,6 +1387,7 @@ return view.extend({
+@@ -1151,6 +1386,7 @@ return view.extend({
  						_('同频道多终端共享单个环形缓冲区，自动剥离 12B RTP 头输出纯净 MPEG-TS'))
  				])
  			]),
@@ -349,7 +348,7 @@ index 84f1464..def682e 100644
  			chTable
  		]);
  	},
-@@ -1585,10 +1822,11 @@ return view.extend({
+@@ -1585,10 +1821,11 @@ return view.extend({
  
  		var o;
  		o = s.taboption('basic', form.ListValue, 'mode', _('专网接入拓扑模式'),
@@ -362,7 +361,7 @@ index 84f1464..def682e 100644
  		o.default = 'ipoe_wan_only';
  		o.rmempty = false;
  
-@@ -1619,7 +1857,7 @@ return view.extend({
+@@ -1619,7 +1856,7 @@ return view.extend({
  		o.rmempty = true;
  
  		o = s.taboption('basic', form.Value, 'mcast_vlan', _('独立组播 VLAN ID（可选）'),
@@ -371,7 +370,7 @@ index 84f1464..def682e 100644
  		o.datatype = 'range(1,4094)';
  		o.validate = makeVlanValidator(self, true);
  		o.placeholder = _('留空表示单 VLAN 混合承载');
-@@ -1634,14 +1872,38 @@ return view.extend({
+@@ -1634,14 +1871,38 @@ return view.extend({
  		o.depends({ mcast_vlan: /\d+/ });
  
  		var allPorts = (st && st.br_lan && Array.isArray(st.br_lan.all_ports)) ? st.br_lan.all_ports : [];
@@ -412,7 +411,7 @@ index 84f1464..def682e 100644
  		o = s.taboption('basic', form.Flag, 'bridge_router_ipoe', _('桥接同时启用路由器旁路拨号 (IPoE / PPPoE)'),
  			_('开启后，除了绑定口下挂机顶盒直连二层透传外，路由器自身也会在 br-iptv 上按「专网拨号与认证」页配置（IPoE / PPPoE / 静态 IP）获取专网地址（进 108 路由表 + 独立防火墙隔离域），实现机顶盒看电视与全屋 FCC/RTSP 单播转换兼得。'));
  		o.default = '0';
-@@ -1920,6 +2182,7 @@ return view.extend({
+@@ -1920,6 +2181,7 @@ return view.extend({
  	},
  
  	buildMsdMap: function() {
@@ -420,7 +419,7 @@ index 84f1464..def682e 100644
  		var m = new form.Map('zte_msd', null, null);
  		var s = m.section(form.NamedSection, 'main', 'msd', _('单播转换双擎参数配置 (zte-iptv-msd)'));
  		s.anonymous = true;
-@@ -1927,8 +2190,24 @@ return view.extend({
+@@ -1927,8 +2189,24 @@ return view.extend({
  
  		s.tab('hub', _('监听与 MSD 环形缓冲'));
  		s.tab('fcc_rtsp', _('FCC 秒切台与 RTSP 回看'));
@@ -445,7 +444,7 @@ index 84f1464..def682e 100644
  		o = s.taboption('hub', form.Value, 'port', _('HTTP 监听端口'));
  		o.datatype = 'port';
  		o.default = '4022';
-@@ -1941,7 +2220,7 @@ return view.extend({
+@@ -1941,7 +2219,7 @@ return view.extend({
  		o.default = 'all';
  
  		o = s.taboption('hub', form.Value, 'mcast_iface', _('上游组播入站接口 (Multicast IF)'),
@@ -454,7 +453,7 @@ index 84f1464..def682e 100644
  		o.value('auto', _('自动跟随（优先独立组播 VLAN）'));
  		o.value('zte_iptv_mcast', _('独立组播 VLAN 接口 (zte_iptv_mcast)'));
  		o.value('zte_iptv_wan', _('IPTV 专网 IPoE 接口 (zte_iptv_wan)'));
-@@ -2040,6 +2319,87 @@ return view.extend({
+@@ -2040,6 +2318,76 @@ return view.extend({
  			_('设置后访问播放与监控路径需附带鉴权参数，防止外网扫端口盗刷带宽。'));
  		o.placeholder = _('留空表示局域网免密播放');
  
@@ -470,7 +469,7 @@ index 84f1464..def682e 100644
 +						'class': 'btn cbi-button cbi-button-action',
 +						'click': function() { self.applyPlaylistPreset(); }
 +					}, _('一键填入上海电信预设')),
-+					E('small', { 'style': 'opacity:0.8;' }, _('数据源 shanghai_epg · Auth Host 222.68.208.73:7001 · 刷新间隔 900 秒（0=仅手动）；凭证请填写本机机顶盒参数，预设不包含真实凭证'))
++					E('small', { 'style': 'opacity:0.8;' }, _('认证服务器 222.68.208.73:7001 · 刷新间隔 900 秒（0=仅手动）；请填写本机机顶盒 UserID / SN / MAC，预设不包含真实凭证'))
 +				])
 +			]);
 +		};
@@ -478,12 +477,6 @@ index 84f1464..def682e 100644
 +		o = s.taboption('playlist', form.Flag, 'playlist_enabled', _('启用播放列表自动获取'),
 +			_('启用后随 zte-iptv-msd 服务启动后台定时刷新；关闭后不再自动拉取并清理旧播放列表。若需刷新间隔为 0（仅手动），可保持启用并填 0。'));
 +		o.default = '0';
-+
-+		o = s.taboption('playlist', form.ListValue, 'playlist_source', _('播放列表数据源'),
-+			_('当前内置上海电信 EPG 自动认证；其它 URL 源接口已预留（playlist_url），后续扩展。'));
-+		o.value('shanghai_epg', _('上海电信 EPG 自动认证（内置）'));
-+		o.default = 'shanghai_epg';
-+		o.rmempty = false;
 +
 +		o = s.taboption('playlist', form.Value, 'playlist_userid', _('机顶盒 UserID'),
 +			_('上海电信 IPTV 业务账号（通常形如 12345678@etv1，不是宽带账号）。'));
@@ -500,11 +493,6 @@ index 84f1464..def682e 100644
 +				return true;
 +			return /^[0-9A-Fa-f]{2}([:-]?[0-9A-Fa-f]{2}){5}$/.test(value) ? true : _('请输入 12 位十六进制 MAC 地址（如 AA:BB:CC:DD:EE:FF）');
 +		};
-+
-+		o = s.taboption('playlist', form.Value, 'playlist_stb_ip', _('机顶盒 B 面 IP 地址'),
-+			_('机顶盒在 B 面（VLAN 85）获取的 IP（如 30.150.x.x）。若机顶盒重新拨号后 IP 变化，需要同步更新；该 IP 会按三位补零格式写入认证信息。'));
-+		o.datatype = 'ip4addr';
-+		o.placeholder = '30.150.x.x';
 +
 +		o = s.taboption('playlist', form.Value, 'playlist_auth_host', _('认证服务器 (Auth Host)'),
 +			_('上海电信 4kLogAuth / ottauth 入口地址，格式 IP:端口。默认 222.68.208.73:7001。'));
@@ -657,7 +645,7 @@ index 23092c3..6efa6f5 100755
  
  reload_service() {
 diff --git a/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl b/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl
-index afa0a40..b82550c 100755
+index afa0a40..78e80c5 100755
 --- a/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl
 +++ b/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl
 @@ -791,6 +791,404 @@ sync_mcast_iso() {
@@ -1375,7 +1363,23 @@ index afa0a40..b82550c 100755
  		seed_runtime_table_guard "${table_id}" "${mode}" "${lan_cidr}" "${lan_ip}" "${wan_subif}" "${auth_type}"
  	fi
  
-@@ -1417,6 +1912,8 @@ apply_msd_service() {
+@@ -1398,9 +1893,14 @@ stop_omc_service() {
+ }
+ 
+ apply_msd_service() {
+-	local en msd_port cur_fw_port
++	local en msd_port cur_fw_port dep_opt
+ 	[ -f /etc/config/zte_msd ] || touch /etc/config/zte_msd
+ 	uci -q get zte_msd.main >/dev/null 2>&1 || uci set zte_msd.main='msd'
++	# Drop legacy playlist options that no longer map to any real feature.
++	for dep_opt in playlist_source playlist_stb_ip playlist_url; do
++		uci -q get "zte_msd.main.${dep_opt}" >/dev/null 2>&1 || continue
++		uci -q delete "zte_msd.main.${dep_opt}" 2>/dev/null || true
++	done
+ 	uci -q commit zte_msd 2>/dev/null || true
+ 
+ 	msd_port="$(uci -q get zte_msd.main.port 2>/dev/null || echo 4022)"
+@@ -1417,6 +1917,8 @@ apply_msd_service() {
  	en="$(uci -q get zte_msd.main.enabled 2>/dev/null || echo 0)"
  	if [ "${en}" = "1" ]; then
  		[ -x /etc/init.d/zte-iptv-msd ] || fail_json "未找到 /etc/init.d/zte-iptv-msd 服务脚本"
@@ -1384,7 +1388,7 @@ index afa0a40..b82550c 100755
  		/etc/init.d/zte-iptv-msd enable >/dev/null 2>&1 9>&- || true
  		/etc/init.d/zte-iptv-msd restart >/dev/null 2>&1 9>&- || true
  	else
-@@ -1424,6 +1921,8 @@ apply_msd_service() {
+@@ -1424,6 +1926,8 @@ apply_msd_service() {
  			/etc/init.d/zte-iptv-msd stop >/dev/null 2>&1 9>&- || true
  			/etc/init.d/zte-iptv-msd disable >/dev/null 2>&1 9>&- || true
  		fi
@@ -1393,7 +1397,7 @@ index afa0a40..b82550c 100755
  	fi
  }
  
-@@ -1436,6 +1935,7 @@ stop_msd_service() {
+@@ -1436,6 +1940,7 @@ stop_msd_service() {
  		/etc/init.d/zte-iptv-msd stop >/dev/null 2>&1 9>&- || true
  		/etc/init.d/zte-iptv-msd disable >/dev/null 2>&1 9>&- || true
  	fi
@@ -1401,7 +1405,7 @@ index afa0a40..b82550c 100755
  }
  
  emit_json_str_array() {
-@@ -1486,7 +1986,7 @@ read_kv_val() {
+@@ -1486,7 +1991,7 @@ read_kv_val() {
  read_json_file_or_null() {
  	local f="$1" content=""
  	if [ -r "${f}" ]; then
@@ -1410,7 +1414,7 @@ index afa0a40..b82550c 100755
  		case "${content}" in
  			\{*\}) printf '%s' "${content}"; return 0 ;;
  		esac
-@@ -1507,6 +2007,10 @@ emit_status_json() {
+@@ -1507,6 +2012,10 @@ emit_status_json() {
  	local msd_inst="false" msd_en="false" msd_run="false" msd_port msd_scope msd_prof msd_fcc msd_def_fcc msd_rtsp msd_tok msd_daemon_json
  	local pon_avail="false" dp_json='{"service_ready":false,"count":0,"candidates":[]}' pon_st_json="null"
  	local dp_out="" st_out=""
@@ -1421,7 +1425,7 @@ index afa0a40..b82550c 100755
  
  	enabled="$(uci -q get zte_iptv.main.enabled 2>/dev/null || echo 0)"
  	mode="$(uci -q get zte_iptv.main.mode 2>/dev/null || echo ipoe_wan_only)"
-@@ -1528,10 +2032,46 @@ emit_status_json() {
+@@ -1528,10 +2037,46 @@ emit_status_json() {
  	wan_dev="$(resolve_wan_dev)"
  	wan_cands="$(discover_wan_candidates)"
  	reserved_vids="$(detect_dsa_reserved_vids)"
@@ -1468,7 +1472,7 @@ index afa0a40..b82550c 100755
  
  	if [ -d /sys/class/net/br-iptv ]; then
  		briptv_present="true"
-@@ -1554,7 +2094,8 @@ emit_status_json() {
+@@ -1554,7 +2099,8 @@ emit_status_json() {
  		briptv_members="$(uci -q get network.zte_iptv_br.ports 2>/dev/null || true)"
  	fi
  
@@ -1478,7 +1482,7 @@ index afa0a40..b82550c 100755
  		opt60_prev="$(build_option60_payload_hex 2>/dev/null || true)"
  		opt60_act="$(get_active_opt60_hex 2>/dev/null || true)"
  		[ -n "${opt60_act}" ] || opt60_act="${opt60_prev}"
-@@ -1665,6 +2206,9 @@ emit_status_json() {
+@@ -1665,6 +2211,9 @@ emit_status_json() {
  	pgrep -f '/usr/sbin/zte-iptv-msd' >/dev/null 2>&1 && msd_run="true"
  	msd_port="$(uci -q get zte_msd.main.port 2>/dev/null || echo 4022)"
  	case "${msd_port}" in ''|*[!0-9]*) msd_port=4022 ;; esac
@@ -1488,7 +1492,7 @@ index afa0a40..b82550c 100755
  	msd_scope="$(uci -q get zte_msd.main.bind_scope 2>/dev/null || echo all)"
  	msd_prof="$(uci -q get zte_msd.main.profile 2>/dev/null || echo 4k_stable)"
  	msd_fcc="$(uci -q get zte_msd.main.enable_fcc 2>/dev/null || echo 1)"
-@@ -1702,6 +2246,14 @@ emit_status_json() {
+@@ -1702,6 +2251,14 @@ emit_status_json() {
  	printf ',"vlan_id":"%s","mcast_vlan":"%s","ip4table":%d,"main_lan_ip":"%s","lan_ipaddr":"%s",' \
  		"$(json_escape "${vlan_id}")" "$(json_escape "${mcast_vlan}")" "${table_id}" \
  		"$(json_escape "${main_lan_ip}")" "$(json_escape "${lan_ip}")"
@@ -1503,7 +1507,7 @@ index afa0a40..b82550c 100755
  
  	printf '"br_lan":{"section":"%s","current_ports":' "$(json_escape "${br_sec}")"
  	emit_json_str_array "${cur_br_ports}"
-@@ -1743,6 +2295,9 @@ emit_status_json() {
+@@ -1743,6 +2300,9 @@ emit_status_json() {
  	printf '"url_lan":"http://%s:%d","url_iptv":"http://%s:%d","daemon":%s},' \
  		"$(json_escape "${main_lan_ip}")" "${msd_port}" "$(json_escape "${lan_ip}")" "${msd_port}" "${msd_daemon_json}"
  
@@ -1513,7 +1517,7 @@ index afa0a40..b82550c 100755
  	printf '"pon":{"available":%s,"datapath":%s,"status":%s}' \
  		"${pon_avail}" "${dp_json}" "${pon_st_json}"
  	printf '}\n'
-@@ -1775,6 +2330,27 @@ case "${cmd}" in
+@@ -1775,6 +2335,27 @@ case "${cmd}" in
  		emit_json_str_array "${APPLY_RESTORED}"
  		printf '}\n'
  		;;
@@ -1541,7 +1545,7 @@ index afa0a40..b82550c 100755
  	disable|stop)
  		acquire_lock
  		[ -f /etc/config/zte_iptv ] || touch /etc/config/zte_iptv
-@@ -1836,7 +2412,7 @@ case "${cmd}" in
+@@ -1836,7 +2417,7 @@ case "${cmd}" in
  		printf '}\n'
  		;;
  	*)
@@ -1778,22 +1782,19 @@ index 0000000..347a2ad
 +esac
 +exit 0
 diff --git a/package/zte/zte-iptv-msd/files/zte-iptv-msd.config b/package/zte/zte-iptv-msd/files/zte-iptv-msd.config
-index 0a923a3..b619020 100644
+index 0a923a3..465643e 100644
 --- a/package/zte/zte-iptv-msd/files/zte-iptv-msd.config
 +++ b/package/zte/zte-iptv-msd/files/zte-iptv-msd.config
-@@ -20,3 +20,12 @@ config msd 'main'
+@@ -20,3 +20,9 @@ config msd 'main'
  	option rtsp_user_agent 'Lavf/60.16.100'
  	option token ''
  	option bind_cpu '0'
 +	option playlist_enabled '0'
-+	option playlist_source 'shanghai_epg'
 +	option playlist_userid ''
 +	option playlist_sn ''
 +	option playlist_mac ''
-+	option playlist_stb_ip ''
 +	option playlist_auth_host '222.68.208.73:7001'
 +	option playlist_interval '900'
-+	option playlist_url ''
 diff --git a/package/zte/zte-iptv-msd/files/zte-iptv-msd.init b/package/zte/zte-iptv-msd/files/zte-iptv-msd.init
 index 9751bde..b20e9aa 100755
 --- a/package/zte/zte-iptv-msd/files/zte-iptv-msd.init
@@ -2018,10 +2019,10 @@ index 0000000..8007611
 +esac
 diff --git a/package/zte/zte-iptv-msd/files/zte-iptv-playlist.uc b/package/zte/zte-iptv-msd/files/zte-iptv-playlist.uc
 new file mode 100644
-index 0000000..bfd5641
+index 0000000..56747cf
 --- /dev/null
 +++ b/package/zte/zte-iptv-msd/files/zte-iptv-playlist.uc
-@@ -0,0 +1,754 @@
+@@ -0,0 +1,730 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +// Shanghai Telecom IPTV EPG playlist fetcher for zte-iptv-msd.
 +// Runs under standalone ucode; uses curl + openssl (no Python).
@@ -2293,23 +2294,6 @@ index 0000000..bfd5641
 +	return join(':', out);
 +}
 +
-+function pad_ipv4(ip) {
-+	let parts = split(trim(ip || ''), '.');
-+	if (length(parts) != 4)
-+		return ip;
-+	let out = [];
-+	for (let p in parts) {
-+		while (match(p, /^[0-9]+$/) && length(p) > 1 && substr(p, 0, 1) == '0')
-+			p = substr(p, 1);
-+		if (!match(p, /^[0-9]+$/))
-+			return ip;
-+		while (length(p) < 3)
-+			p = '0' + p;
-+		push(out, p);
-+	}
-+	return join('.', out);
-+}
-+
 +function rand8() {
 +	let u = readfile('/proc/sys/kernel/random/uuid') || '';
 +	let digits = replace(u, /[^0-9]/g, '');
@@ -2325,7 +2309,6 @@ index 0000000..bfd5641
 +		'","EncryToken":"' + json_escape(encrytoken) +
 +		'","UserID":"' + json_escape(cfg.userid) +
 +		'","SN":"' + json_escape(cfg.sn) +
-+		'","IP":"' + json_escape(pad_ipv4(cfg.stb_ip)) +
 +		'","MAC":"' + json_escape(cfg.mac) +
 +		'","MagicCode":"CTC","UpdateTime":"' + FIXED_UPDATE_TIME + '"}';
 +	writefile(TMP_AES_IN, plain);
@@ -2656,7 +2639,6 @@ index 0000000..bfd5641
 +	let now = time();
 +	let st = {
 +		ok: false,
-+		source: old.source || 'shanghai_epg',
 +		last_attempt: now,
 +		last_success: old.last_success || 0,
 +		last_error: '' + msg,
@@ -2701,18 +2683,14 @@ index 0000000..bfd5641
 +	let c = cursor();
 +	let s = c.get_all('zte_msd', 'main') || {};
 +	let cfg = {
-+		source: '' + (s.playlist_source ?? 'shanghai_epg'),
 +		userid: trim('' + (s.playlist_userid ?? '')),
 +		sn: trim('' + (s.playlist_sn ?? '')),
 +		mac: trim('' + (s.playlist_mac ?? '')),
-+		stb_ip: trim('' + (s.playlist_stb_ip ?? '')),
 +		auth_host: trim('' + (s.playlist_auth_host ?? '222.68.208.73:7001'))
 +	};
 +	try {
-+		if (cfg.source != 'shanghai_epg')
-+			die('当前仅实现上海电信 EPG 数据源');
-+		if (!length(cfg.userid) || !length(cfg.sn) || !length(cfg.mac) || !length(cfg.stb_ip))
-+			die('缺少 UserID / SN / MAC / STB IP 配置');
++		if (!length(cfg.userid) || !length(cfg.sn) || !length(cfg.mac))
++			die('缺少机顶盒 UserID / SN / MAC 配置');
 +		cfg.mac = normalize_mac(cfg.mac);
 +		let res = fetch_epg(cfg);
 +		let router_ip = get_router_ip();
@@ -2722,7 +2700,6 @@ index 0000000..bfd5641
 +		let old = old_status();
 +		let st = {
 +			ok: true,
-+			source: 'shanghai_epg',
 +			last_attempt: now,
 +			last_success: now,
 +			last_error: '',
