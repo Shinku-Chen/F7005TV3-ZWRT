@@ -8,3 +8,10 @@ set luci.main.mediaurlbase='/luci-static/maofan'
 set luci.main.shinku_initialized='1'
 commit luci
 EOF
+
+# Full only: default OpenClash log level on first initialization. OpenClash's
+# own default '0' means "follow the YAML config", so set the explicit value.
+if [ -f /etc/config/openclash ]; then
+	uci -q set openclash.config.log_level='warning' || exit 1
+	uci -q commit openclash || exit 1
+fi
