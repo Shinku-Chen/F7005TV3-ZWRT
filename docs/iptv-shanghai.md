@@ -105,6 +105,8 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 
 页面「一键填入上海电信预设」仅填入 Auth Host 与刷新间隔，不含真实凭证。仅内置上海电信 EPG（无数据源选择或自定义 URL 字段）；`ottauth` 认证不要求也不发送机顶盒 B 面 IP，页面与 UCI 中不展示、不保存该字段（旧版遗留键会在 `apply-msd` 时清理）。填写机顶盒 UserID / SN / MAC 后点击「**启用并应用单播转换**」保存并启动后台刷新；「**立即刷新播放列表**」会先保存当前 MSD 表单并立即拉取一次。状态卡片显示最近成功时间、频道数、错误信息、M3U 地址与刷新/下载按钮。
 
+**为什么必须认证（2026-12-26 实测，临时 B 面接口 bp85t）**：无 Cookie 直接请求 EPG `portal.jsp` / `AuthByAjax.jsp` / `epg7getChannelByAjax.jsp` 均返回 `302` 到 `rebuildsessionrequest.jsp`（页面要求机顶盒端 `Authentication.CTCGetConfig("UserToken")` 重建会话，带随机 `JSESSIONID` 同样被拒）；仅完成 `4kLogAuth`（到 `r4kLogAuth` 取得 `encrytoken`）不 `ottauth` 时 Cookie Jar 为空，EPG 仍 `302`；缺 UserID 在 `pre4kLogAuth` 返回故障 `2023`，缺 SN 在 `r4kLogAuth` 返回 `2901`（无 `encrytoken`），缺 MAC 时 `ottauth` 返回 `2006`，伪造 UserID 在 `ottauth` 返回 `2001`。因此必须保留 `4kLogAuth → ottauth` 授权链并填写 UserID / SN / MAC，无法跳过认证直接拉取频道表。
+
 ### HTTP 入口与生成机制
 
 - `http://<光猫主 LAN IP>:4022/`（`/index.html`、`/status` 同页）：状态页，显示 M3U 链接与频道按钮；
@@ -112,6 +114,7 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 - 每次拉取在 `br-lan.85` 上临时创建 `bp85` macvlan，一次性 DHCP 获取 B 面地址并只加运营商认证/EPG 网段路由（不装默认路由），结束后删除；不影响主 WAN、`br-lan.85` 与机顶盒；
 - 频道名来自 EPG JSON，与 `ottauth` channelArray 按 PID 零填充匹配（含 4K 名称映射；EPG 未收录频道显示 `频道 <编号>`）；
 - 输出 `/var/run/zte-iptv-msd/playlist.m3u` 与 `playlist.status.json`；失败时保留上一份有效 M3U 并记录错误，约 60 秒后重试；`playlist_interval=0` 时 MSD 重启保留旧 M3U 且不自动请求认证。
+- 4022 的 `/playlist.m3u`（及 `/`、`/iptv.m3u`、`/rtp/...`）当前默认未设置 `zte_msd.main.token`，**无 token/鉴权**，匿名请求即返回 `200`，对能访问 4022 的局域网设备开放；仅应在可信局域网使用。
 
 ### 实测结果（2026-12-26）
 
