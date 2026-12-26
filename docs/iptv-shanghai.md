@@ -101,11 +101,13 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 | 启用播放列表自动获取 | `playlist_enabled` | `1`（默认 `0`） |
 | Auth Host | `playlist_auth_host` | `222.68.208.73:7001` |
 | 自动刷新间隔（秒） | `playlist_interval` | `900`；`0` 表示仅手动刷新（小于 60 秒按 60 秒处理） |
-| 机顶盒 UserID / SN / MAC | `playlist_userid` / `playlist_sn` / `playlist_mac` | 由用户在本机页面填写 |
+| 机顶盒 UserID | `playlist_userid` | **必须填写真实 IPTV 业务账号**，不能伪造，否则 ottauth 返回 `2001` 用户不存在；占位示例 `12345678@etv1` |
+| 机顶盒序列号 (SN) | `playlist_sn` | **必须非空**；实测只要求非空，可填真实 SN/STBID，也可填随机非空值（建议真实）；占位示例 `12345678901234567890` |
+| 机顶盒 MAC | `playlist_mac` | **必须非空且符合 MAC 格式**；实测可填随机合法 MAC，建议真实背标 MAC；占位示例 `AA:BB:CC:DD:EE:FF` |
 
-页面「一键填入上海电信预设」仅填入 Auth Host 与刷新间隔，不含真实凭证。仅内置上海电信 EPG（无数据源选择或自定义 URL 字段）；`ottauth` 认证不要求也不发送机顶盒 B 面 IP，页面与 UCI 中不展示、不保存该字段（旧版遗留键会在 `apply-msd` 时清理）。填写机顶盒 UserID / SN / MAC 后点击「**启用并应用单播转换**」保存并启动后台刷新；「**立即刷新播放列表**」会先保存当前 MSD 表单并立即拉取一次。状态卡片显示最近成功时间、频道数、错误信息、M3U 地址与刷新/下载按钮。
+页面「一键填入上海电信预设」仅填入 Auth Host 与刷新间隔（占位值 `222.68.208.73:7001`、`900`），不含真实凭证。仅内置上海电信 EPG（无数据源选择或自定义 URL 字段）；`ottauth` 认证不要求也不发送机顶盒 B 面 IP，页面与 UCI 中不展示、不保存该字段（旧版遗留键会在 `apply-msd` 时清理）。填写机顶盒真实 UserID（必填）、SN 与 MAC（建议真实，非空即可）后点击「**启用并应用单播转换**」保存并启动后台刷新；「**立即刷新播放列表**」会先保存当前 MSD 表单并立即拉取一次。状态卡片显示最近成功时间、频道数、错误信息、M3U 地址与刷新/下载按钮。
 
-**为什么必须认证（2026-12-26 实测，临时 B 面接口 bp85t）**：无 Cookie 直接请求 EPG `portal.jsp` / `AuthByAjax.jsp` / `epg7getChannelByAjax.jsp` 均返回 `302` 到 `rebuildsessionrequest.jsp`（页面要求机顶盒端 `Authentication.CTCGetConfig("UserToken")` 重建会话，带随机 `JSESSIONID` 同样被拒）；仅完成 `4kLogAuth`（到 `r4kLogAuth` 取得 `encrytoken`）不 `ottauth` 时 Cookie Jar 为空，EPG 仍 `302`；缺 UserID 在 `pre4kLogAuth` 返回故障 `2023`，缺 SN 在 `r4kLogAuth` 返回 `2901`（无 `encrytoken`），缺 MAC 时 `ottauth` 返回 `2006`，伪造 UserID 在 `ottauth` 返回 `2001`。因此必须保留 `4kLogAuth → ottauth` 授权链并填写 UserID / SN / MAC，无法跳过认证直接拉取频道表。
+**为什么必须认证（2026-12-26 实测，临时 B 面接口 bp85t）**：无 Cookie 直接请求 EPG `portal.jsp` / `AuthByAjax.jsp` / `epg7getChannelByAjax.jsp` 均返回 `302` 到 `rebuildsessionrequest.jsp`（页面要求机顶盒端 `Authentication.CTCGetConfig("UserToken")` 重建会话，带随机 `JSESSIONID` 同样被拒）；仅完成 `4kLogAuth`（到 `r4kLogAuth` 取得 `encrytoken`）不 `ottauth` 时 Cookie Jar 为空，EPG 仍 `302`；缺 UserID 在 `pre4kLogAuth` 返回故障 `2023`，缺 SN 在 `r4kLogAuth` 返回 `2901`（无 `encrytoken`），缺 MAC 时 `ottauth` 返回 `2006`，伪造 UserID 在 `ottauth` 返回 `2001`。因此必须保留 `4kLogAuth → ottauth` 授权链：UserID 必须真实，SN/MAC 必须非空（实测可随机但建议真实），无法跳过认证直接拉取频道表。
 
 ### HTTP 入口与生成机制
 
