@@ -21,7 +21,7 @@
 | 日常管理 | 文件管理器、ttyd 网页终端、nlbwmon 流量统计、软件包管理 | 软件包管理 | ✅ | ✅ | 软件包管理 | ✅ |
 | 代理工具 | Full 内置 OpenClash + ARM64 Mihomo 核心；MaoWrt 的 CI 禁止代理插件 | — | — | ✅ | — | — |
 | Tailscale | `tailscale` + 管理页（iStore 按需安装） | — | — | — | — | ✅ |
-| UDPXY / XUPnPD | 组播转 HTTP / DLNA | — | — | ✅ | — | — |
+| UDPXY | 组播转 HTTP | — | — | ✅ | — | — |
 | 夸克 WebDAV | `quark-webdav-lite`（iStore 按需安装） | — | — | — | — | ✅ |
 | 网络诊断 | tcpdump、iperf3、mtr | — | — | ✅ | tcpdump、iperf3 | — |
 | USB 轻 NAS | Samba4、USB 存储与 USB 共享上网 | — | — | — | — | 仅 USB 机型 |

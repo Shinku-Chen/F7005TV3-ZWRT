@@ -50,8 +50,6 @@ while IFS='|' read -r repo rev subdir; do
 done < shinku-sources.txt
 
 if [[ "$edition" == full ]]; then
-    # xupnpd from the packages feed owns this init script.
-    rm package/shinku/luci-app-xupnpd/root/etc/init.d/xupnpd
     bash "$recipe/scripts/mihomo.sh" "$scratch"
 fi
 

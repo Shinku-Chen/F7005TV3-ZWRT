@@ -5,7 +5,7 @@
 ## 版本选择
 
 - `standard` 默认选择 40 个必选包。完整依赖由 ZWRT 解析。
-- `full` 在此基础上增加 `configs/plugins-full.conf` 中的 8 个包。OpenClash、UDPXY 和 XUPnPD 服务等使用上游 feeds；`configs/packages.full.conf` 引入 XUPnPD 界面，XUPnPD 启动脚本由服务包提供。Full 关闭 Ruby YJIT，避免额外 Rust 构建依赖。Tailscale、夸克 WebDAV 不再预装，可在设备上的 iStore 按需安装。
+- `full` 在此基础上增加 `configs/plugins-full.conf` 中的 6 个包（OpenClash、UDPXY 与网络诊断工具等，使用上游 feeds）。Full 不再打包 XUPnPD / `luci-app-xupnpd`，组播转 HTTP 由 UDPXY 提供。Full 关闭 Ruby YJIT，避免额外 Rust 构建依赖。Tailscale、夸克 WebDAV 不再预装，可在设备上的 iStore 按需安装。
 - `both` 并行构建两版。按 artifact 名称中的版本区分，解压到不同目录，内部固件文件名相同。名称中含 `config` 的产物不含固件。
 
 `scripts/mihomo.sh` 固定 OpenClash 的 core 提交与 ARM64 压缩包 SHA-256，检查 ELF 架构后内置到 `/etc/openclash/core/clash_meta`。完整构建还会从成品 SquashFS 中提取该文件复核哈希。升级内核文件时同步核对上游版本和摘要。未预置订阅或账户凭证，网络服务需按实际拓扑配置。纯桥接下部分功能需要额外的管理网络出口。
@@ -40,4 +40,4 @@
 - [ZWRT](https://github.com/fxfall/ZWRT) 提供板级配置、内核和 ZTE 插件。
 - [ZWRT-AutoBuild](https://github.com/XL89757/ZWRT-AutoBuild) 提供清单与构建校验思路，[MaoWrt](https://github.com/huladabang/MaoWrt) 提供应用组合和主题设置参考。
 - [MaoFan](https://github.com/huladabang/luci-theme-maofan)、[指定网关](https://github.com/huladabang/luci-app-device-gateway)、[iStore](https://github.com/istoreos/istore) 按各自上游源码构建。
-- Full 使用 [OpenClash ARM64 核心](https://github.com/vernesong/OpenClash/tree/cd9d3c8d8f310c05481ffcf52750390025418c5d/master/meta) 和 [XUPnPD 管理页](https://github.com/Kuron88/luci-app-xupnpd)。
+- Full 使用 [OpenClash ARM64 核心](https://github.com/vernesong/OpenClash/tree/cd9d3c8d8f310c05481ffcf52750390025418c5d/master/meta)。
