@@ -12,7 +12,7 @@ index b240a1f..1ebe8fa 100644
  
  define Package/luci-app-zte-iptv/prerm
 diff --git a/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js b/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js
-index 84f1464..64c0314 100644
+index 84f1464..3c56eaf 100644
 --- a/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js
 +++ b/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js
 @@ -9,6 +9,7 @@
@@ -23,7 +23,28 @@ index 84f1464..64c0314 100644
  
  function ensureStylesheet() {
  	if (typeof document === 'undefined' || document.getElementById(CSS_ID))
-@@ -158,6 +159,18 @@ function validateHexOpt60(section_id, value) {
+@@ -119,6 +120,20 @@ function fmtDuration(sec) {
+ 	return s + '秒';
+ }
+ 
++function isHybridActive(st) {
++	var hy = (st && st.hybrid) || {};
++	if (typeof hy.active === 'boolean')
++		return hy.active;
++	if (st && st.mode === 'ipoe_bridge_hybrid' && st.active === true)
++		return true;
++	var links = Array.isArray(hy.links_present) ? hy.links_present : [];
++	if (hy.vlan_filtering === 1 && hy.wan_subif && links.indexOf(hy.wan_subif) !== -1)
++		return true;
++	if (hy.nft_isolated === true && hy.opt125_active === true)
++		return true;
++	return false;
++}
++
+ function fmtBytes(bytes) {
+ 	var b = Number(bytes) || 0;
+ 	if (b <= 0)
+@@ -158,6 +173,18 @@ function validateHexOpt60(section_id, value) {
  	return true;
  }
  
@@ -42,7 +63,7 @@ index 84f1464..64c0314 100644
  function validateReqOpts(section_id, value) {
  	if (!value)
  		return true;
-@@ -499,6 +512,11 @@ var CBILanPortMulti = form.Value.extend({
+@@ -499,6 +526,11 @@ var CBILanPortMulti = form.Value.extend({
  			return true;
  
  		var selected = L.toArray(value);
@@ -54,7 +75,7 @@ index 84f1464..64c0314 100644
  		var total = Array.isArray(this.portMetaList) ? this.portMetaList.length : 0;
  
  		if (total > 0 && selected.length >= total)
-@@ -668,6 +686,14 @@ return view.extend({
+@@ -668,6 +700,15 @@ return view.extend({
  				c1Badge = brIptv.present ? _('二层桥接中') : _('待生效');
  				c1Metric = upVlan + (st.mcast_vlan ? (' + .' + st.mcast_vlan) : '') + ' → br-iptv';
  				c1Desc = _('已抽离 %d 个物理口供机顶盒直连拨号').format(pulledCnt);
@@ -62,14 +83,15 @@ index 84f1464..64c0314 100644
 +				var hy = (st && st.hybrid) || {};
 +				var hyPorts = Array.isArray(hy.lan_ports) && hy.lan_ports.length ? hy.lan_ports.join(', ') : '-';
 +				var pan = st.wan_dev || 'pon';
-+				c1Tone = hy.active ? 'ok' : 'warn';
-+				c1Badge = hy.active ? _('A+B 混合口中') : _('待生效');
++				var hyActive = isHybridActive(st);
++				c1Tone = hyActive ? 'ok' : 'warn';
++				c1Badge = hyActive ? _('A+B 混合口中') : _('待生效');
 +				c1Metric = pan + '.' + (st.vlan_id || '-') + (st.mcast_vlan ? (' + ' + pan + '.' + st.mcast_vlan) : '') + ' → ' + hyPorts + ' (tagged)';
 +				c1Desc = _('A 面 VLAN 1 未标记留在 br-lan（Option 125）· B 面 VLAN %s 标记透传').format(st.vlan_id || '-');
  			} else if (mode === 'ipoe_wan_only') {
  				c1Tone = ipoe.up ? 'ok' : 'warn';
  				c1Badge = ipoe.up ? _('纯上游已就绪') : _('正在拨号...');
-@@ -757,6 +783,33 @@ return view.extend({
+@@ -757,6 +798,33 @@ return view.extend({
  		}
  	},
  
@@ -103,7 +125,7 @@ index 84f1464..64c0314 100644
  	renderOltHintBar: function(st) {
  		var self = this;
  		var pon = (st && st.pon) || {};
-@@ -880,12 +933,16 @@ return view.extend({
+@@ -880,12 +948,16 @@ return view.extend({
  		var ipoe = (st && st.ipoe) || {};
  		var brLan = (st && st.br_lan) || {};
  		var brIptv = (st && st.br_iptv) || {};
@@ -121,7 +143,7 @@ index 84f1464..64c0314 100644
  				p.carrier ? E('small', { 'style': 'opacity:0.75;' }, fmtPortSpeed(p)) : ''
  			]);
  		});
-@@ -893,7 +950,23 @@ return view.extend({
+@@ -893,7 +965,23 @@ return view.extend({
  		var ipoeMainText, ipoeSubNodes;
  		if (!enabled && !active) {
  			ipoeMainText = _('专网通道未启用');
@@ -146,7 +168,7 @@ index 84f1464..64c0314 100644
  		} else if (mode === 'ipoe_bridge' && !st.bridge_router_ipoe) {
  			var bridgeDesc = (st.wan_dev || 'pon') + '.' + (st.vlan_id || '-');
  			if (st.mcast_vlan)
-@@ -923,7 +996,7 @@ return view.extend({
+@@ -923,7 +1011,7 @@ return view.extend({
  
  		var briptvMembers = Array.isArray(brIptv.ports) && brIptv.ports.length ? brIptv.ports.join(', ') : _('无（全屋共享 br-lan）');
  		var headerBtns = [];
@@ -155,7 +177,7 @@ index 84f1464..64c0314 100644
  			headerBtns.push(E('button', {
  				'type': 'button',
  				'class': 'btn cbi-button cbi-button-action',
-@@ -960,7 +1033,8 @@ return view.extend({
+@@ -960,7 +1048,8 @@ return view.extend({
  				E('div', { 'class': 'ziptv-tile' }, [
  					E('div', { 'class': 'ziptv-tile-label' }, _('物理网口归属与防锁死监控')),
  					E('div', { 'class': 'ziptv-tile-main' },
@@ -165,7 +187,7 @@ index 84f1464..64c0314 100644
  					E('div', { 'class': 'ziptv-tile-sub' }, [
  						brIptv.present ? E('div', {},
  							(brIptv.ipaddr ? (_('专网地址：') + brIptv.ipaddr + ' · ') : '') +
-@@ -1585,10 +1659,11 @@ return view.extend({
+@@ -1585,10 +1674,11 @@ return view.extend({
  
  		var o;
  		o = s.taboption('basic', form.ListValue, 'mode', _('专网接入拓扑模式'),
@@ -178,7 +200,7 @@ index 84f1464..64c0314 100644
  		o.default = 'ipoe_wan_only';
  		o.rmempty = false;
  
-@@ -1619,7 +1694,7 @@ return view.extend({
+@@ -1619,7 +1709,7 @@ return view.extend({
  		o.rmempty = true;
  
  		o = s.taboption('basic', form.Value, 'mcast_vlan', _('独立组播 VLAN ID（可选）'),
@@ -187,7 +209,7 @@ index 84f1464..64c0314 100644
  		o.datatype = 'range(1,4094)';
  		o.validate = makeVlanValidator(self, true);
  		o.placeholder = _('留空表示单 VLAN 混合承载');
-@@ -1634,14 +1709,38 @@ return view.extend({
+@@ -1634,14 +1724,38 @@ return view.extend({
  		o.depends({ mcast_vlan: /\d+/ });
  
  		var allPorts = (st && st.br_lan && Array.isArray(st.br_lan.all_ports)) ? st.br_lan.all_ports : [];
@@ -343,7 +365,7 @@ index 23092c3..6efa6f5 100755
  
  reload_service() {
 diff --git a/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl b/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl
-index afa0a40..17ffd2a 100755
+index afa0a40..3c0ed2e 100755
 --- a/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl
 +++ b/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl
 @@ -791,6 +791,344 @@ sync_mcast_iso() {
@@ -1002,11 +1024,11 @@ index afa0a40..17ffd2a 100755
  	local dp_out="" st_out=""
 +	local hybrid_wan_subif="" hybrid_mcast_subif="" hybrid_opt125_cfg="" hybrid_sel_ports=""
 +	local hybrid_vlan_filtering=0 hybrid_br_snoop=0 hybrid_br_querier=0 hybrid_links_present=""
-+	local hybrid_nft_isolated="false" hybrid_opt125_active="false"
++	local hybrid_nft_isolated="false" hybrid_opt125_active="false" hybrid_active="false"
  
  	enabled="$(uci -q get zte_iptv.main.enabled 2>/dev/null || echo 0)"
  	mode="$(uci -q get zte_iptv.main.mode 2>/dev/null || echo ipoe_wan_only)"
-@@ -1528,10 +1961,45 @@ emit_status_json() {
+@@ -1528,10 +1961,46 @@ emit_status_json() {
  	wan_dev="$(resolve_wan_dev)"
  	wan_cands="$(discover_wan_candidates)"
  	reserved_vids="$(detect_dsa_reserved_vids)"
@@ -1022,6 +1044,7 @@ index afa0a40..17ffd2a 100755
 +		   [ -d "/sys/class/net/br-lan/brif/${hybrid_wan_subif}" ] && \
 +		   [ "$(cat /sys/class/net/br-lan/bridge/vlan_filtering 2>/dev/null | tr -d '\r\n' || echo 0)" = "1" ]; then
 +			active="true"
++			hybrid_active="true"
 +		fi
 +	fi
 +	if [ "${mode}" = "ipoe_bridge_hybrid" ]; then
@@ -1052,7 +1075,7 @@ index afa0a40..17ffd2a 100755
  
  	if [ -d /sys/class/net/br-iptv ]; then
  		briptv_present="true"
-@@ -1554,7 +2022,8 @@ emit_status_json() {
+@@ -1554,7 +2023,8 @@ emit_status_json() {
  		briptv_members="$(uci -q get network.zte_iptv_br.ports 2>/dev/null || true)"
  	fi
  
@@ -1062,12 +1085,12 @@ index afa0a40..17ffd2a 100755
  		opt60_prev="$(build_option60_payload_hex 2>/dev/null || true)"
  		opt60_act="$(get_active_opt60_hex 2>/dev/null || true)"
  		[ -n "${opt60_act}" ] || opt60_act="${opt60_prev}"
-@@ -1702,6 +2171,14 @@ emit_status_json() {
+@@ -1702,6 +2172,14 @@ emit_status_json() {
  	printf ',"vlan_id":"%s","mcast_vlan":"%s","ip4table":%d,"main_lan_ip":"%s","lan_ipaddr":"%s",' \
  		"$(json_escape "${vlan_id}")" "$(json_escape "${mcast_vlan}")" "${table_id}" \
  		"$(json_escape "${main_lan_ip}")" "$(json_escape "${lan_ip}")"
-+	printf '"hybrid":{"vlan_filtering":%d,"wan_subif":"%s","mcast_subif":"%s","links_present":' \
-+		"${hybrid_vlan_filtering}" "$(json_escape "${hybrid_wan_subif}")" "$(json_escape "${hybrid_mcast_subif}")"
++	printf '"hybrid":{"active":%s,"vlan_filtering":%d,"wan_subif":"%s","mcast_subif":"%s","links_present":' \
++		"${hybrid_active}" "${hybrid_vlan_filtering}" "$(json_escape "${hybrid_wan_subif}")" "$(json_escape "${hybrid_mcast_subif}")"
 +	emit_json_str_array "${hybrid_links_present}"
 +	printf ',"lan_ports":'
 +	emit_json_str_array "${hybrid_sel_ports}"
@@ -1077,7 +1100,7 @@ index afa0a40..17ffd2a 100755
  
  	printf '"br_lan":{"section":"%s","current_ports":' "$(json_escape "${br_sec}")"
  	emit_json_str_array "${cur_br_ports}"
-@@ -1775,6 +2252,11 @@ case "${cmd}" in
+@@ -1775,6 +2253,11 @@ case "${cmd}" in
  		emit_json_str_array "${APPLY_RESTORED}"
  		printf '}\n'
  		;;
@@ -1089,7 +1112,7 @@ index afa0a40..17ffd2a 100755
  	disable|stop)
  		acquire_lock
  		[ -f /etc/config/zte_iptv ] || touch /etc/config/zte_iptv
-@@ -1836,7 +2318,7 @@ case "${cmd}" in
+@@ -1836,7 +2319,7 @@ case "${cmd}" in
  		printf '}\n'
  		;;
  	*)
@@ -1099,7 +1122,7 @@ index afa0a40..17ffd2a 100755
  		;;
  esac
 diff --git a/package/zte/luci-app-zte-iptv/root/usr/share/rpcd/ucode/luci.zte-iptv b/package/zte/luci-app-zte-iptv/root/usr/share/rpcd/ucode/luci.zte-iptv
-index 77fca0f..15d9026 100644
+index 77fca0f..0ac2c65 100644
 --- a/package/zte/luci-app-zte-iptv/root/usr/share/rpcd/ucode/luci.zte-iptv
 +++ b/package/zte/luci-app-zte-iptv/root/usr/share/rpcd/ucode/luci.zte-iptv
 @@ -106,6 +106,21 @@ function normalize_hex_str(raw) {
@@ -1132,7 +1155,7 @@ index 77fca0f..15d9026 100644
  	c.load('pon');
  	c.load('zte_omcproxy');
  	c.load('zte_msd');
-@@ -388,8 +404,52 @@ function emit_status() {
+@@ -388,8 +404,55 @@ function emit_status() {
  	}
  
  	const reserved_vids = detect_dsa_reserved_vids();
@@ -1178,15 +1201,18 @@ index 77fca0f..15d9026 100644
  	const iptv_wan_if = c.get_all('network', 'zte_iptv_wan');
 -	const active = !!(zte_iptv_br_obj || iptv_wan_if);
 +	let active = !!(zte_iptv_br_obj || iptv_wan_if);
++	let hybrid_active = false;
 +	if (enabled && mode == 'ipoe_bridge_hybrid' && hybrid_vlan_filtering == 1) {
 +		const hbrif = lsdir('/sys/class/net/br-lan/brif') || [];
 +		if (arr_contains(hybrid_links_present, hybrid_wan_subif) && arr_contains(hbrif, hybrid_wan_subif))
-+			active = true;
++			hybrid_active = true;
 +	}
++	if (hybrid_active)
++		active = true;
  
  	// br-iptv status
  	let briptv_present = false, briptv_up = false, briptv_snooping = 0, briptv_querier = 0;
-@@ -416,7 +476,7 @@ function emit_status() {
+@@ -416,7 +479,7 @@ function emit_status() {
  	let ipoe_dns = [];
  	let ipoe_uptime = 0, ipoe_lease = 0, opt121_cnt = 0, tbl_route_cnt = 0;
  
@@ -1195,11 +1221,12 @@ index 77fca0f..15d9026 100644
  		if (auth_type == 'ascii') {
  			const vid = (im.vendorid != null) ? ('' + im.vendorid) : '';
  			if (length(vid))
-@@ -608,6 +668,18 @@ function emit_status() {
+@@ -608,6 +671,19 @@ function emit_status() {
  		ip4table: table_id,
  		main_lan_ip: main_lan_ip,
  		lan_ipaddr: lan_ip,
 +		hybrid: {
++			active: hybrid_active,
 +			vlan_filtering: hybrid_vlan_filtering,
 +			wan_subif: hybrid_wan_subif,
 +			mcast_subif: hybrid_mcast_subif,
