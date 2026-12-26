@@ -42,12 +42,51 @@
 - 关闭 `multicast_snooping` / `multicast_querier`；把 `pon.51` 设为非学习 `learning off flood off` / `unicast_flood=0`；加载 nft 表 `zte_iptv_hybrid_iso` 隔离 `pon.51` ↔ `pon.85`。
 - 把 `hybrid_opt125` 写入 `dhcp.lan.dhcp_option_force`（保留其它条目、去重），保存原列表快照并重载 dnsmasq；禁用/切换模式时恢复快照。
 - 通过 `/etc/hotplug.d/iface/96-zte-iptv`、`/etc/hotplug.d/net/96-zte-iptv` 与 `/etc/init.d/zte-iptv`（启动后延迟 5 秒同步）在 reload / 重启 / PON VLAN 设备事件后恢复运行时状态（包括把 `40-zte-mcast` 重开的 `multicast_snooping` 关回 0）。
+- 仅当 `zte_msd.main.enabled=1` 时，为电脑观看直播自动添加 `bridge vlan add dev br-lan vid <vlan_id> tagged self` 并创建 `br-lan.<vlan_id>`（默认 `10.254.254.2/30`）；禁用 MSD / IPTV / 切换模式时自动清理。
 
 ## 迁移注意
 
 - 不要再部署旧的自定义脚本：`/usr/sbin/iptv-hybrid-setup`、`/etc/hotplug.d/iface/99-iptv-hybrid`、`/etc/iptv-hybrid-iso.nft`、`firewall.iptv_hybrid_iso` include 与旧 nft 表 `iptv_hybrid_iso`。
 - 不要手工把 `vlan_filtering=1` 或 `bridge-vlan` 写进 `/etc/config/network`（会带来管理口失联风险）；插件只做运行时配置。
 - 不要与旧的 `ipoe_bridge` 纯 B 面模式混用：`ipoe_bridge` 会把 LAN 口抽到 `br-iptv`，A 面必断。
+
+## 在电脑上看直播：仅直播单播转换（MSD）
+
+A+B 混合口启用后，可由 `zte-iptv-msd` 加入直播组播并通过 HTTP 给电脑播放（仅直播；FCC 秒切台与 RTSP 回看不启用）。
+
+### 页面配置（一键仅直播预设）
+
+进入 **IPTV 专网 → 单播转换**，点击「**一键填入仅直播预设**」，或手工设置并点击「启用并应用单播转换」：
+
+| 配置项 | UCI 键（`zte_msd.main`） | 值 |
+| :--- | :--- | :--- |
+| 启用 | `enabled` | `1` |
+| 端口 | `port` | `4022` |
+| 监听范围 | `bind_scope` | `all` |
+| 组播入站接口 | `mcast_iface` | `auto`（A+B 混合口下自动解析为 `br-lan.85`） |
+| IGMP 上行接口 | `igmp_iface` | `auto`（跟随 `br-lan.85`） |
+| IGMP 版本 | `igmp_version` | `2` |
+| 单播接口 | `ucast_iface` | `auto` |
+| 缓冲预设 | `profile` | `4k_stable` |
+| FCC 快速切台 | `enable_fcc` | `0`（关闭） |
+| RTSP 回看代理 | `enable_rtsp` | `0`（关闭） |
+
+插件会自动执行 `bridge vlan add dev br-lan vid 85 tagged self`、创建 `br-lan.85`（`10.254.254.2/30`）、重启 MSD；`mcast_iface=auto` 由本仓库补丁中的 `zte-iptv-msd` init 解析为 `br-lan.85`（1.0.0-r8）。无需手工建 VLAN 接口。
+
+### 播放 URL 与验证
+
+- 直播 URL 规则：`http://<光猫主LAN IP>:<端口>/rtp/<组播IP>:<端口>`，例如 `http://192.168.1.1:4022/rtp/233.18.204.79:5140`；组播 IP:端口从 `lan2` 抓包或频道列表获得，不要写死到代码。
+- M3U：在「IPTV 专网 → 单播转换」的「M3U 转换」中生成 `/rtp/...` 播放列表，用 PotPlayer / VLC 打开。
+- 验证命令：
+
+```sh
+ip -4 -o addr show dev br-lan.85        # inet 10.254.254.2/30
+bridge vlan show dev br-lan             # 85 tagged(self)
+cat /var/run/zte-iptv-msd/status.json   # mcast_iface/igmp_iface = br-lan.85
+curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口>
+```
+
+实测：6 秒 `curl` 约 6.7–7.2 MB，38530 个 188 字节 TS 包全部以 `0x47` 同步；PotPlayer 打开同一 URL 正常播放，MSD status 客户端 bytes 持续增长。停止单播转换会删除 `br-lan.85` 与 `br-lan` VLAN 85 self 条目而不影响 A+B 桥接；再次启用、`ubus call network reload` 或 lan hotplug 后自动恢复。仅直播模式未启用/验证 FCC 与 RTSP 回看。
 
 ## 验证要点
 
@@ -96,11 +135,13 @@ ubus call luci.zte-iptv status
 - **问题记录与修复**：初版混合口 runtime 未把 `pon.51` 标记非学习，NPU 以 `reject multi_pon_ports` 拒绝 VLAN 85，退化为 CPU 软桥，出现点播/回看失败与直播一段时间后停止；补丁已加入 `learning off flood off` / `unicast_flood=0` 并验证 L2BR PON 槽位激活。
 - **真机播放确认（2026-12-26，用户复测）**：修复 NPU L2 卸载后，机顶盒**点播、回看与连续直播均正常**；测试环境为 F7005TV3 HW V3.1 + 上海电信 A+B 双平面机顶盒，插件 `mode=ipoe_bridge_hybrid`、Option 125 生效、NPU L2 卸载槽位 active。
 - **未验证项**：其它 OLT/地区参数、多机顶盒共享同一混合口等场景尚未验证。
+- **电脑观看直播（仅直播 MSD）**：启用 MSD 后自动出现 `br-lan.85`（`10.254.254.2/30`）与 `br-lan` VLAN 85 self tagged，MSD 自动绑定 `br-lan.85`；`curl /rtp/...` 持续输出 188B MPEG-TS、PotPlayer 实际播放正常。关闭 MSD 会清理 `br-lan.85` 与 self VLAN 且不影响机顶盒；重新开启 / hotplug / reload 可自动恢复。
 
 | 现象 | 处理 |
 | :--- | :--- |
 | A 平面认证 DHCP 不成功 | 确认模式是 `ipoe_bridge_hybrid`（不是 `ipoe_bridge`）；`lan2` 仍在 `br-lan`；`dhcp.lan.dhcp_option_force` 含 125 且 dnsmasq 已重载 |
 | 点播/回看不稳定或直播一段时间停止 | 查看 `/sys/kernel/debug/zx279133-l2br`，若为 `reject ... br_vid=85 ... multi_pon_ports`，重新 `zte-iptv-ctl apply`（或 `hybrid-sync`）让 `pon.51` 恢复 `learning off flood off`；检查 `multicast_snooping=0`。该根因已修复，修复后点播、回看与连续直播实测正常 |
+| 电脑 `/rtp/...` 无流 / MSD 没有解析到 br-lan.85 | 确认 MSD 已启用且模式为 `ipoe_bridge_hybrid`；确认 `/sys/class/net/br-lan.85` 存在且 `bridge vlan show dev br-lan` 含 `85`（self tagged）。可执行 `zte-iptv-ctl apply-msd` 恢复；`status.json` 应显示 `mcast_iface: br-lan.85` |
 | 组播卡顿/重复 | 确认 `multicast_snooping=0`、`multicast_querier=0`；`40-zte-mcast` 会重开 snooping，插件 hotplug/init 延迟同步会关回；`logread` 可查 |
 | 管理口失联 | 确认未把 `vlan_filtering=1`/bridge-vlan 持久化进 UCI `network`；插件仅运行时配置 |
 

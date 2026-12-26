@@ -1,5 +1,5 @@
 diff --git a/package/zte/luci-app-zte-iptv/Makefile b/package/zte/luci-app-zte-iptv/Makefile
-index b240a1f..1ebe8fa 100644
+index b240a1f..4761f4b 100644
 --- a/package/zte/luci-app-zte-iptv/Makefile
 +++ b/package/zte/luci-app-zte-iptv/Makefile
 @@ -7,7 +7,7 @@ LUCI_PKGARCH:=all
@@ -7,12 +7,12 @@ index b240a1f..1ebe8fa 100644
  PKG_NAME:=luci-app-zte-iptv
  PKG_VERSION:=2.0.0
 -PKG_RELEASE:=18
-+PKG_RELEASE:=20
++PKG_RELEASE:=21
  PKG_LICENSE:=GPL-2.0-only
  
  define Package/luci-app-zte-iptv/prerm
 diff --git a/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js b/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js
-index 84f1464..3c56eaf 100644
+index 84f1464..159076f 100644
 --- a/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js
 +++ b/package/zte/luci-app-zte-iptv/htdocs/luci-static/resources/view/zte-iptv/main.js
 @@ -9,6 +9,7 @@
@@ -91,7 +91,7 @@ index 84f1464..3c56eaf 100644
  			} else if (mode === 'ipoe_wan_only') {
  				c1Tone = ipoe.up ? 'ok' : 'warn';
  				c1Badge = ipoe.up ? _('纯上游已就绪') : _('正在拨号...');
-@@ -757,6 +798,33 @@ return view.extend({
+@@ -757,6 +798,58 @@ return view.extend({
  		}
  	},
  
@@ -122,10 +122,35 @@ index 84f1464..3c56eaf 100644
 +		});
 +	},
 +
++	applyMsdLivePreset: function() {
++		var self = this;
++		uci.set('zte_msd', 'main', 'port', '4022');
++		uci.set('zte_msd', 'main', 'bind_scope', 'all');
++		uci.set('zte_msd', 'main', 'mcast_iface', 'auto');
++		uci.set('zte_msd', 'main', 'igmp_iface', 'auto');
++		uci.set('zte_msd', 'main', 'igmp_version', '2');
++		uci.set('zte_msd', 'main', 'ucast_iface', 'auto');
++		uci.set('zte_msd', 'main', 'profile', '4k_stable');
++		uci.set('zte_msd', 'main', 'enable_fcc', '0');
++		uci.set('zte_msd', 'main', 'enable_rtsp', '0');
++		if (!this.msdMap)
++			return Promise.resolve();
++		return this.msdMap.load().then(function() {
++			return self.msdMap.renderContents();
++		}).then(function() {
++			syncUiChangesIndicator();
++			ui.addTimeLimitedNotification(null, E('p',
++				_('已填入「仅直播」预设（mcast/igmp=auto · IGMPv2 · FCC/RTSP 关闭 · 端口 4022）。请点击「启用并应用单播转换」生效；播放地址：http://<光猫IP>:4022/rtp/<组播IP>:<端口>。')), 5000, 'notice');
++		}).catch(function(err) {
++			ui.addNotification(null, E('p',
++				_('填入仅直播预设失败：%s').format(err && err.message ? err.message : String(err))), 'warning');
++		});
++	},
++
  	renderOltHintBar: function(st) {
  		var self = this;
  		var pon = (st && st.pon) || {};
-@@ -880,12 +948,16 @@ return view.extend({
+@@ -880,12 +973,16 @@ return view.extend({
  		var ipoe = (st && st.ipoe) || {};
  		var brLan = (st && st.br_lan) || {};
  		var brIptv = (st && st.br_iptv) || {};
@@ -143,7 +168,7 @@ index 84f1464..3c56eaf 100644
  				p.carrier ? E('small', { 'style': 'opacity:0.75;' }, fmtPortSpeed(p)) : ''
  			]);
  		});
-@@ -893,7 +965,23 @@ return view.extend({
+@@ -893,7 +990,23 @@ return view.extend({
  		var ipoeMainText, ipoeSubNodes;
  		if (!enabled && !active) {
  			ipoeMainText = _('专网通道未启用');
@@ -168,7 +193,7 @@ index 84f1464..3c56eaf 100644
  		} else if (mode === 'ipoe_bridge' && !st.bridge_router_ipoe) {
  			var bridgeDesc = (st.wan_dev || 'pon') + '.' + (st.vlan_id || '-');
  			if (st.mcast_vlan)
-@@ -923,7 +1011,7 @@ return view.extend({
+@@ -923,7 +1036,7 @@ return view.extend({
  
  		var briptvMembers = Array.isArray(brIptv.ports) && brIptv.ports.length ? brIptv.ports.join(', ') : _('无（全屋共享 br-lan）');
  		var headerBtns = [];
@@ -177,7 +202,7 @@ index 84f1464..3c56eaf 100644
  			headerBtns.push(E('button', {
  				'type': 'button',
  				'class': 'btn cbi-button cbi-button-action',
-@@ -960,7 +1048,8 @@ return view.extend({
+@@ -960,7 +1073,8 @@ return view.extend({
  				E('div', { 'class': 'ziptv-tile' }, [
  					E('div', { 'class': 'ziptv-tile-label' }, _('物理网口归属与防锁死监控')),
  					E('div', { 'class': 'ziptv-tile-main' },
@@ -187,7 +212,7 @@ index 84f1464..3c56eaf 100644
  					E('div', { 'class': 'ziptv-tile-sub' }, [
  						brIptv.present ? E('div', {},
  							(brIptv.ipaddr ? (_('专网地址：') + brIptv.ipaddr + ' · ') : '') +
-@@ -1585,10 +1674,11 @@ return view.extend({
+@@ -1585,10 +1699,11 @@ return view.extend({
  
  		var o;
  		o = s.taboption('basic', form.ListValue, 'mode', _('专网接入拓扑模式'),
@@ -200,7 +225,7 @@ index 84f1464..3c56eaf 100644
  		o.default = 'ipoe_wan_only';
  		o.rmempty = false;
  
-@@ -1619,7 +1709,7 @@ return view.extend({
+@@ -1619,7 +1734,7 @@ return view.extend({
  		o.rmempty = true;
  
  		o = s.taboption('basic', form.Value, 'mcast_vlan', _('独立组播 VLAN ID（可选）'),
@@ -209,7 +234,7 @@ index 84f1464..3c56eaf 100644
  		o.datatype = 'range(1,4094)';
  		o.validate = makeVlanValidator(self, true);
  		o.placeholder = _('留空表示单 VLAN 混合承载');
-@@ -1634,14 +1724,38 @@ return view.extend({
+@@ -1634,14 +1749,38 @@ return view.extend({
  		o.depends({ mcast_vlan: /\d+/ });
  
  		var allPorts = (st && st.br_lan && Array.isArray(st.br_lan.all_ports)) ? st.br_lan.all_ports : [];
@@ -250,6 +275,45 @@ index 84f1464..3c56eaf 100644
  		o = s.taboption('basic', form.Flag, 'bridge_router_ipoe', _('桥接同时启用路由器旁路拨号 (IPoE / PPPoE)'),
  			_('开启后，除了绑定口下挂机顶盒直连二层透传外，路由器自身也会在 br-iptv 上按「专网拨号与认证」页配置（IPoE / PPPoE / 静态 IP）获取专网地址（进 108 路由表 + 独立防火墙隔离域），实现机顶盒看电视与全屋 FCC/RTSP 单播转换兼得。'));
  		o.default = '0';
+@@ -1920,6 +2059,7 @@ return view.extend({
+ 	},
+ 
+ 	buildMsdMap: function() {
++		var self = this;
+ 		var m = new form.Map('zte_msd', null, null);
+ 		var s = m.section(form.NamedSection, 'main', 'msd', _('单播转换双擎参数配置 (zte-iptv-msd)'));
+ 		s.anonymous = true;
+@@ -1929,6 +2069,21 @@ return view.extend({
+ 		s.tab('fcc_rtsp', _('FCC 秒切台与 RTSP 回看'));
+ 
+ 		var o;
++		o = s.taboption('hub', form.DummyValue, '_msd_live_preset', _('电脑观看 IPTV 直播（仅直播预设）'));
++		o.renderWidget = function() {
++			return E('div', { 'style': 'padding:10px 12px;border-radius:6px;background:rgba(37,99,235,0.08);font-size:13px;line-height:1.6;' }, [
++				E('div', {}, _('A+B 混合口下在电脑看直播：启用 MSD 后，插件会自动创建 br-lan.<业务 VLAN>（带 br-lan CPU 口 self tagged VLAN 与默认 10.254.254.2/30 地址），MSD 的组播/IGMP 上行接口自动解析到该接口，无需手工建 VLAN 接口。播放地址规则：http://<光猫主 LAN IP>:<端口>/rtp/<组播IP>:<端口>；M3U 可在「M3U 转换」中导出。仅直播不启用 FCC/RTSP。')),
++				E('div', { 'style': 'margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;' }, [
++					E('button', {
++						'type': 'button',
++						'class': 'btn cbi-button cbi-button-action',
++						'click': function() { self.applyMsdLivePreset(); }
++					}, _('一键填入仅直播预设')),
++					E('small', { 'style': 'opacity:0.8;' }, _('mcast/igmp=auto · IGMPv2 · FCC/RTSP 关闭 · 端口 4022 · 4K 稳定预置'))
++				])
++			]);
++		};
++
+ 		o = s.taboption('hub', form.Value, 'port', _('HTTP 监听端口'));
+ 		o.datatype = 'port';
+ 		o.default = '4022';
+@@ -1941,7 +2096,7 @@ return view.extend({
+ 		o.default = 'all';
+ 
+ 		o = s.taboption('hub', form.Value, 'mcast_iface', _('上游组播入站接口 (Multicast IF)'),
+-			_('自动模式优先绑定独立组播 VLAN (zte_iptv_mcast)，其次绑定 zte_iptv_wan（专网未开启时安全待机，不回退公网 WAN）；也可手动填入 br-iptv 或 pon.85。'));
++			_('自动模式优先绑定独立组播 VLAN (zte_iptv_mcast)，其次绑定 zte_iptv_wan（专网未开启时安全待机，不回退公网 WAN）；A+B 混合口模式自动绑定 br-lan.<业务 VLAN>（仅启用 MSD 时由插件创建并加入 br-lan CPU 口 self tagged VLAN）；也可手动填入 br-iptv 或 pon.85。'));
+ 		o.value('auto', _('自动跟随（优先独立组播 VLAN）'));
+ 		o.value('zte_iptv_mcast', _('独立组播 VLAN 接口 (zte_iptv_mcast)'));
+ 		o.value('zte_iptv_wan', _('IPTV 专网 IPoE 接口 (zte_iptv_wan)'));
 diff --git a/package/zte/luci-app-zte-iptv/po/zh_Hans/zte-iptv.po b/package/zte/luci-app-zte-iptv/po/zh_Hans/zte-iptv.po
 index ef2a8e3..591562b 100644
 --- a/package/zte/luci-app-zte-iptv/po/zh_Hans/zte-iptv.po
@@ -365,10 +429,10 @@ index 23092c3..6efa6f5 100755
  
  reload_service() {
 diff --git a/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl b/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl
-index afa0a40..3c0ed2e 100755
+index afa0a40..98ca764 100755
 --- a/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl
 +++ b/package/zte/luci-app-zte-iptv/root/usr/sbin/zte-iptv-ctl
-@@ -791,6 +791,344 @@ sync_mcast_iso() {
+@@ -791,6 +791,404 @@ sync_mcast_iso() {
  	/usr/libexec/zte-iptv-mcast-iso sync >/dev/null 2>&1 9>&- || true
  }
  
@@ -616,6 +680,10 @@ index afa0a40..3c0ed2e 100755
 +		fi
 +	fi
 +
++	# Live-only PC playback via zte-iptv-msd: expose VLAN <vlan_id> to the
++	# bridge CPU port as br-lan.<vlan_id> (10.254.254.2/30 by default).
++	hybrid_msd_live_iface_sync || true
++
 +	[ -w /sys/class/net/br-lan/bridge/multicast_snooping ] && \
 +		echo 0 > /sys/class/net/br-lan/bridge/multicast_snooping 2>/dev/null || true
 +	[ -w /sys/class/net/br-lan/bridge/multicast_querier ] && \
@@ -677,10 +745,11 @@ index afa0a40..3c0ed2e 100755
 +	br_sec="$(find_br_lan_section || true)"
 +	full_pool="$(get_full_lan_pool "${br_sec}")"
 +	if [ -n "${vlan_id}" ]; then
++		hybrid_msd_live_iface_cleanup "${vlan_id}"
 +		for p in ${full_pool}; do
 +			bridge vlan del dev "${p}" vid "${vlan_id}" 2>/dev/null || true
 +		done
-+		bridge vlan del dev br-lan vid "${vlan_id}" 2>/dev/null || true
++		bridge vlan del dev br-lan vid "${vlan_id}" self 2>/dev/null || true
 +	fi
 +
 +	if [ -d /sys/class/net/br-lan/bridge ]; then
@@ -700,6 +769,61 @@ index afa0a40..3c0ed2e 100755
 +	uci -q delete zte_iptv.main._hybrid_links 2>/dev/null || true
 +}
 +
++# Live-only PC playback helper for A+B hybrid: MSD joins VLAN <vlan_id> on the
++# bridge CPU port (br-lan.<vlan_id>), so the CPU port must be a tagged member
++# of that bridge VLAN. Created only while zte_msd is enabled; otherwise the
++# CPU gets no unnecessary IPTV multicast copy.
++hybrid_msd_live_iface_cleanup() {
++	local vlan_id="${1:-}" dev
++	case "${vlan_id}" in ''|*[!0-9]*) vlan_id="$(uci -q get zte_iptv.main.vlan_id 2>/dev/null || true)" ;; esac
++	case "${vlan_id}" in ''|*[!0-9]*) return 0 ;; esac
++	dev="br-lan.${vlan_id}"
++	if [ -d "/sys/class/net/${dev}" ]; then
++		ip link set dev "${dev}" down 2>/dev/null || true
++		ip link del dev "${dev}" 2>/dev/null || true
++	fi
++	if [ -d /sys/class/net/br-lan/bridge ]; then
++		bridge vlan del dev br-lan vid "${vlan_id}" self 2>/dev/null || true
++	fi
++	return 0
++}
++
++hybrid_msd_live_iface_sync() {
++	local vlan_id msd_en dev mcast_ip mcast_mask prefix NETWORK PREFIX
++	[ "$(uci -q get zte_iptv.main.enabled 2>/dev/null || echo 0)" = "1" ] || return 0
++	[ "$(uci -q get zte_iptv.main.mode 2>/dev/null || echo '')" = "ipoe_bridge_hybrid" ] || return 0
++	vlan_id="$(uci -q get zte_iptv.main.vlan_id 2>/dev/null || true)"
++	case "${vlan_id}" in ''|*[!0-9]*) return 0 ;; esac
++	msd_en="$(uci -q get zte_msd.main.enabled 2>/dev/null || echo 0)"
++	if [ "${msd_en}" != "1" ]; then
++		hybrid_msd_live_iface_cleanup "${vlan_id}"
++		return 0
++	fi
++	[ -d /sys/class/net/br-lan/bridge ] || return 0
++	dev="br-lan.${vlan_id}"
++	bridge vlan add dev br-lan vid "${vlan_id}" tagged self 2>/dev/null || true
++	if [ ! -d "/sys/class/net/${dev}" ]; then
++		ip link add link br-lan name "${dev}" type vlan id "${vlan_id}" 2>/dev/null || {
++			logger -t zte-iptv -p daemon.warn "A+B hybrid: failed to create live VLAN interface ${dev}"
++			return 1
++		}
++	fi
++	ip link set dev "${dev}" up 2>/dev/null || true
++	mcast_ip="$(uci -q get zte_iptv.main.mcast_ipaddr 2>/dev/null || echo 10.254.254.2)"
++	mcast_mask="$(uci -q get zte_iptv.main.mcast_netmask 2>/dev/null || echo 255.255.255.252)"
++	PREFIX=""
++	eval "$(ipcalc.sh "${mcast_ip}" "${mcast_mask}" 2>/dev/null || true)"
++	prefix="${PREFIX:-}"
++	if [ -n "${prefix}" ]; then
++		if [ "$(ip -4 -o addr show dev "${dev}" 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="inet"){print $(i+1); exit}}')" != "${mcast_ip}/${prefix}" ]; then
++			ip -4 addr flush dev "${dev}" 2>/dev/null || true
++			ip -4 addr add "${mcast_ip}/${prefix}" dev "${dev}" 2>/dev/null || true
++		fi
++	fi
++	[ -w "/proc/sys/net/ipv4/conf/${dev}/rp_filter" ] && echo 0 > "/proc/sys/net/ipv4/conf/${dev}/rp_filter" 2>/dev/null || true
++	return 0
++}
++
 +# Leave hybrid mode cleanly when switching to another topology (apply_config
 +# reloads network itself at the end).
 +hybrid_leave() {
@@ -713,7 +837,7 @@ index afa0a40..3c0ed2e 100755
  teardown_and_restore() {
  	local br_sec full_pool saved_specs old_tbl restored="" need_restore=0 ports_restored=0 net_ok=0
  	br_sec="$(find_br_lan_section || true)"
-@@ -798,6 +1136,13 @@ teardown_and_restore() {
+@@ -798,6 +1196,13 @@ teardown_and_restore() {
  	saved_specs="$(uci -q get zte_iptv.main._pulled_port_specs 2>/dev/null || true)"
  	old_tbl="$(uci -q get zte_iptv.main.ip4table 2>/dev/null || echo 108)"
  	[ -n "${restored}" ] && need_restore=1
@@ -727,7 +851,7 @@ index afa0a40..3c0ed2e 100755
  
  	if [ -n "${br_sec}" ]; then
  		full_pool="$(get_full_lan_pool "${br_sec}")"
-@@ -822,7 +1167,9 @@ teardown_and_restore() {
+@@ -822,7 +1227,9 @@ teardown_and_restore() {
  	if [ "${need_restore}" -eq 0 ] || { [ "${ports_restored}" -eq 1 ] && [ "${net_ok}" -eq 1 ]; }; then
  		uci -q delete zte_iptv.main._pulled_ports 2>/dev/null || true
  		uci -q delete zte_iptv.main._pulled_port_specs 2>/dev/null || true
@@ -738,7 +862,7 @@ index afa0a40..3c0ed2e 100755
  	else
  		logger -t zte-iptv -p daemon.err "Failed to restore pulled ports (${restored}) to br-lan (br_sec=${br_sec:-missing}, net_ok=${net_ok}); preserving tracking state"
  		restored=""
-@@ -840,6 +1187,7 @@ apply_config() {
+@@ -840,6 +1247,7 @@ apply_config() {
  	local boot_mode="${1:-0}"
  	local enabled mode wan_dev vlan_id vlan_prio macaddr mcast_vlan mcast_prio
  	local reserved_vids rvid
@@ -746,7 +870,7 @@ index afa0a40..3c0ed2e 100755
  	local br_sec full_pool cur_br_raw saved_specs merged_specs new_pulled_specs=""
  	local raw_sel sel_ports="" remain_ports="" old_pulled="" tok rem_cnt
  	local wan_subif mcast_subif="" table_id
-@@ -857,7 +1205,10 @@ apply_config() {
+@@ -857,7 +1265,10 @@ apply_config() {
  	if [ "${enabled}" != "1" ]; then
  		if [ -n "$(get_tracked_pulled_ports)" ] || \
  		   uci -q get network.zte_iptv_br >/dev/null 2>&1 || \
@@ -758,7 +882,7 @@ index afa0a40..3c0ed2e 100755
  			teardown_and_restore >/dev/null
  		else
  			uci -q commit zte_iptv 2>/dev/null || true
-@@ -868,7 +1219,7 @@ apply_config() {
+@@ -868,7 +1279,7 @@ apply_config() {
  
  	mode="$(uci -q get zte_iptv.main.mode 2>/dev/null || echo ipoe_wan_only)"
  	case "${mode}" in
@@ -767,7 +891,7 @@ index afa0a40..3c0ed2e 100755
  		*) fail_json "不支持的专网模式: ${mode}" ;;
  	esac
  
-@@ -910,6 +1261,22 @@ apply_config() {
+@@ -910,6 +1321,22 @@ apply_config() {
  		[ "${mcast_vlan}" = "${vlan_id}" ] && mcast_vlan=""
  	fi
  
@@ -790,7 +914,7 @@ index afa0a40..3c0ed2e 100755
  	old_pulled="$(get_tracked_pulled_ports)"
  	bridge_ipoe="$(uci -q get zte_iptv.main.bridge_router_ipoe 2>/dev/null || echo 0)"
  
-@@ -929,6 +1296,9 @@ apply_config() {
+@@ -929,6 +1356,9 @@ apply_config() {
  		done
  		sel_ports="$(order_lan_ports "${sel_ports}")"
  		if [ -z "${sel_ports}" ]; then
@@ -800,7 +924,7 @@ index afa0a40..3c0ed2e 100755
  			if [ "${mode}" = "ipoe_bridge" ] && [ "${bridge_ipoe}" != "1" ]; then
  				uci set zte_iptv.main.enabled='0'
  				APPLY_RESTORED="$(teardown_and_restore)"
-@@ -941,15 +1311,21 @@ apply_config() {
+@@ -941,15 +1371,21 @@ apply_config() {
  			APPLY_RESTORED="${old_pulled}"
  			APPLY_ACTION="downgraded_wan_only"
  		else
@@ -831,7 +955,7 @@ index afa0a40..3c0ed2e 100755
  			fi
  		fi
  	fi
-@@ -977,7 +1353,8 @@ apply_config() {
+@@ -977,7 +1413,8 @@ apply_config() {
  		*) pppoe_mcast_mode='pppoe' ;;
  	esac
  
@@ -841,7 +965,7 @@ index afa0a40..3c0ed2e 100755
  		if [ "${auth_type}" = "hex" ]; then
  			opt60_payload="$(build_option60_payload_hex || true)"
  			[ -n "${opt60_payload}" ] || fail_json "十六进制 Option 60 格式无效（请输入偶数位十六进制字节，如 0x3c:435443...）"
-@@ -1032,6 +1409,12 @@ apply_config() {
+@@ -1032,6 +1469,12 @@ apply_config() {
  	msd_port="$(uci -q get zte_msd.main.port 2>/dev/null || echo 4022)"
  	case "${msd_port}" in ''|*[!0-9]*) msd_port=4022 ;; esac
  
@@ -854,7 +978,7 @@ index afa0a40..3c0ed2e 100755
  	# Step 1: Clean all previous zte_iptv_* sections before atomic rebuild
  	delete_prefixed_sections network
  	delete_prefixed_sections dhcp
-@@ -1043,16 +1426,18 @@ apply_config() {
+@@ -1043,16 +1486,18 @@ apply_config() {
  	fi
  	uci -q delete zte_iptv.main._pulled_ports 2>/dev/null || true
  	uci -q delete zte_iptv.main._pulled_port_specs 2>/dev/null || true
@@ -882,7 +1006,7 @@ index afa0a40..3c0ed2e 100755
  
  	for tok in ${old_pulled}; do
  		case " ${sel_ports} " in
-@@ -1068,34 +1453,48 @@ apply_config() {
+@@ -1068,34 +1513,48 @@ apply_config() {
  	if [ "${mode}" = "ipoe_wan_only" ]; then
  		ip link del br-iptv 2>/dev/null || true
  	fi
@@ -957,7 +1081,7 @@ index afa0a40..3c0ed2e 100755
  	fi
  
  	if [ "${mode}" = "ipoe_bridge" ]; then
-@@ -1154,6 +1553,31 @@ apply_config() {
+@@ -1154,6 +1613,31 @@ apply_config() {
  			uci set network.zte_iptv_lan.auto='1'
  			cleanup_runtime_routes "${table_id}"
  		fi
@@ -989,7 +1113,7 @@ index afa0a40..3c0ed2e 100755
  	else
  		# Topology 1 (ipoe_wan_only) & Topology 2 (ipoe_route)
  		uci set network.zte_iptv_wan='interface'
-@@ -1309,12 +1733,17 @@ apply_config() {
+@@ -1309,12 +1793,22 @@ apply_config() {
  	uci commit firewall
  	sync_mcast_iso
  
@@ -1003,12 +1127,17 @@ index afa0a40..3c0ed2e 100755
  
 +	if [ "${mode}" = "ipoe_bridge_hybrid" ]; then
 +		hybrid_runtime_apply || logger -t zte-iptv -p daemon.warn "A+B hybrid runtime setup incomplete (hotplug will retry)"
++		if [ "${boot_mode}" = "0" ] && \
++		   [ "$(uci -q get zte_msd.main.enabled 2>/dev/null || echo 0)" = "1" ] && \
++		   [ -x /etc/init.d/zte-iptv-msd ]; then
++			/etc/init.d/zte-iptv-msd restart >/dev/null 2>&1 9>&- || true
++		fi
 +	fi
 +
  	if [ "${mode}" = "ipoe_bridge" ]; then
  		wait_br=15
  		while [ "${wait_br}" -gt 0 ] && [ ! -d /sys/class/net/br-iptv/bridge ]; do
-@@ -1355,7 +1784,8 @@ apply_config() {
+@@ -1355,7 +1849,8 @@ apply_config() {
  		fi
  	fi
  
@@ -1018,7 +1147,33 @@ index afa0a40..3c0ed2e 100755
  		seed_runtime_table_guard "${table_id}" "${mode}" "${lan_cidr}" "${lan_ip}" "${wan_subif}" "${auth_type}"
  	fi
  
-@@ -1507,6 +1937,9 @@ emit_status_json() {
+@@ -1417,6 +1912,8 @@ apply_msd_service() {
+ 	en="$(uci -q get zte_msd.main.enabled 2>/dev/null || echo 0)"
+ 	if [ "${en}" = "1" ]; then
+ 		[ -x /etc/init.d/zte-iptv-msd ] || fail_json "未找到 /etc/init.d/zte-iptv-msd 服务脚本"
++		# A+B hybrid live-only: expose br-lan.<vid> + CPU self VLAN before MSD starts
++		hybrid_runtime_apply >/dev/null 2>&1 || true
+ 		/etc/init.d/zte-iptv-msd enable >/dev/null 2>&1 9>&- || true
+ 		/etc/init.d/zte-iptv-msd restart >/dev/null 2>&1 9>&- || true
+ 	else
+@@ -1424,6 +1921,8 @@ apply_msd_service() {
+ 			/etc/init.d/zte-iptv-msd stop >/dev/null 2>&1 9>&- || true
+ 			/etc/init.d/zte-iptv-msd disable >/dev/null 2>&1 9>&- || true
+ 		fi
++		# Remove br-lan.<vid> + CPU self VLAN while keeping A+B bridge intact
++		hybrid_runtime_apply >/dev/null 2>&1 || true
+ 	fi
+ }
+ 
+@@ -1436,6 +1935,7 @@ stop_msd_service() {
+ 		/etc/init.d/zte-iptv-msd stop >/dev/null 2>&1 9>&- || true
+ 		/etc/init.d/zte-iptv-msd disable >/dev/null 2>&1 9>&- || true
+ 	fi
++	hybrid_runtime_apply >/dev/null 2>&1 || true
+ }
+ 
+ emit_json_str_array() {
+@@ -1507,6 +2007,9 @@ emit_status_json() {
  	local msd_inst="false" msd_en="false" msd_run="false" msd_port msd_scope msd_prof msd_fcc msd_def_fcc msd_rtsp msd_tok msd_daemon_json
  	local pon_avail="false" dp_json='{"service_ready":false,"count":0,"candidates":[]}' pon_st_json="null"
  	local dp_out="" st_out=""
@@ -1028,7 +1183,7 @@ index afa0a40..3c0ed2e 100755
  
  	enabled="$(uci -q get zte_iptv.main.enabled 2>/dev/null || echo 0)"
  	mode="$(uci -q get zte_iptv.main.mode 2>/dev/null || echo ipoe_wan_only)"
-@@ -1528,10 +1961,46 @@ emit_status_json() {
+@@ -1528,10 +2031,46 @@ emit_status_json() {
  	wan_dev="$(resolve_wan_dev)"
  	wan_cands="$(discover_wan_candidates)"
  	reserved_vids="$(detect_dsa_reserved_vids)"
@@ -1075,7 +1230,7 @@ index afa0a40..3c0ed2e 100755
  
  	if [ -d /sys/class/net/br-iptv ]; then
  		briptv_present="true"
-@@ -1554,7 +2023,8 @@ emit_status_json() {
+@@ -1554,7 +2093,8 @@ emit_status_json() {
  		briptv_members="$(uci -q get network.zte_iptv_br.ports 2>/dev/null || true)"
  	fi
  
@@ -1085,7 +1240,7 @@ index afa0a40..3c0ed2e 100755
  		opt60_prev="$(build_option60_payload_hex 2>/dev/null || true)"
  		opt60_act="$(get_active_opt60_hex 2>/dev/null || true)"
  		[ -n "${opt60_act}" ] || opt60_act="${opt60_prev}"
-@@ -1702,6 +2172,14 @@ emit_status_json() {
+@@ -1702,6 +2242,14 @@ emit_status_json() {
  	printf ',"vlan_id":"%s","mcast_vlan":"%s","ip4table":%d,"main_lan_ip":"%s","lan_ipaddr":"%s",' \
  		"$(json_escape "${vlan_id}")" "$(json_escape "${mcast_vlan}")" "${table_id}" \
  		"$(json_escape "${main_lan_ip}")" "$(json_escape "${lan_ip}")"
@@ -1100,19 +1255,23 @@ index afa0a40..3c0ed2e 100755
  
  	printf '"br_lan":{"section":"%s","current_ports":' "$(json_escape "${br_sec}")"
  	emit_json_str_array "${cur_br_ports}"
-@@ -1775,6 +2253,11 @@ case "${cmd}" in
+@@ -1775,6 +2323,15 @@ case "${cmd}" in
  		emit_json_str_array "${APPLY_RESTORED}"
  		printf '}\n'
  		;;
 +	hybrid-sync)
 +		acquire_lock
 +		hybrid_runtime_apply >/dev/null 2>&1 || true
++		if [ "$(uci -q get zte_msd.main.enabled 2>/dev/null || echo 0)" = "1" ] && \
++		   [ -x /etc/init.d/zte-iptv-msd ]; then
++			/etc/init.d/zte-iptv-msd restart >/dev/null 2>&1 9>&- || true
++		fi
 +		printf '{"ok":true}\n'
 +		;;
  	disable|stop)
  		acquire_lock
  		[ -f /etc/config/zte_iptv ] || touch /etc/config/zte_iptv
-@@ -1836,7 +2319,7 @@ case "${cmd}" in
+@@ -1836,7 +2393,7 @@ case "${cmd}" in
  		printf '}\n'
  		;;
  	*)
@@ -1241,3 +1400,59 @@ index 77fca0f..0ac2c65 100644
  		br_lan: {
  			section: br_sec,
  			current_ports: cur_br_ports,
+diff --git a/package/zte/zte-iptv-msd/Makefile b/package/zte/zte-iptv-msd/Makefile
+index 71cf16f..8896d2a 100644
+--- a/package/zte/zte-iptv-msd/Makefile
++++ b/package/zte/zte-iptv-msd/Makefile
+@@ -4,7 +4,7 @@ include $(TOPDIR)/rules.mk
+ 
+ PKG_NAME:=zte-iptv-msd
+ PKG_VERSION:=1.0.0
+-PKG_RELEASE:=7
++PKG_RELEASE:=8
+ 
+ PKG_MAINTAINER:=OpenWrt ZTE Port <dev@openwrt.org>
+ PKG_LICENSE:=GPL-2.0-only
+diff --git a/package/zte/zte-iptv-msd/files/zte-iptv-msd.init b/package/zte/zte-iptv-msd/files/zte-iptv-msd.init
+index 9751bde..bedd900 100755
+--- a/package/zte/zte-iptv-msd/files/zte-iptv-msd.init
++++ b/package/zte/zte-iptv-msd/files/zte-iptv-msd.init
+@@ -53,7 +53,7 @@ is_public_wan_dev() {
+ }
+ 
+ resolve_auto_mcast_dev() {
+-	local dev="" mode=""
++	local dev="" mode="" vid=""
+ 	[ "$(uci -q get zte_iptv.main.enabled 2>/dev/null || echo 0)" = "1" ] || return 0
+ 	if uci -q get network.zte_iptv_mcast >/dev/null 2>&1; then
+ 		dev="$(resolve_dev_from_token zte_iptv_mcast || true)"
+@@ -68,6 +68,18 @@ resolve_auto_mcast_dev() {
+ 		printf 'br-iptv'
+ 		return 0
+ 	fi
++	if [ "$mode" = "ipoe_bridge_hybrid" ]; then
++		vid="$(uci -q get zte_iptv.main.vlan_id 2>/dev/null || true)"
++		case "$vid" in
++			''|*[!0-9]*) ;;
++			*)
++				if [ -d "/sys/class/net/br-lan.$vid" ]; then
++					printf 'br-lan.%s' "$vid"
++					return 0
++				fi
++				;;
++		esac
++	fi
+ 	return 0
+ }
+ 
+@@ -150,8 +162,8 @@ service_triggers() {
+ 	config_get_bool enabled main enabled 0
+ 	[ "$enabled" -eq 1 ] || return 0
+ 
+-	for net in zte_iptv_mcast zte_iptv_wan zte_iptv_lan; do
+-		procd_add_interface_trigger "interface.*" "$net" /etc/init.d/zte-iptv-msd reload
++	for net in zte_iptv_mcast zte_iptv_wan zte_iptv_lan lan; do
++		procd_add_interface_trigger "interface.*" "$net" /etc/init.d/zte-iptv-msd restart
+ 	done
+ }
+ 
