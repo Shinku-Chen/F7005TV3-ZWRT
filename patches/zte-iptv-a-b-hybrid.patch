@@ -1972,10 +1972,10 @@ index 0000000..2457602
 \ No newline at end of file
 diff --git a/package/zte/zte-iptv-msd/files/player.html b/package/zte/zte-iptv-msd/files/player.html
 new file mode 100644
-index 0000000..fdeacb3
+index 0000000..83f291a
 --- /dev/null
 +++ b/package/zte/zte-iptv-msd/files/player.html
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,183 @@
 +<!doctype html>
 +<html lang="zh-CN">
 +<head>
@@ -2095,6 +2095,7 @@ index 0000000..fdeacb3
 +  }
 +  urlEl.textContent = streamUrl;
 +  rawLink.href = streamUrl;
++  var playerUrl = window.location.origin + streamUrl;
 +
 +  video.addEventListener('error', function () {
 +    setStatus('视频元素报错（可能浏览器不支持该编码或流中断）。若为 4K HEVC，请使用 PotPlayer / VLC 打开直链。', true);
@@ -2115,7 +2116,7 @@ index 0000000..fdeacb3
 +      player = window.mpegts.createPlayer({
 +        type: 'mpegts',
 +        isLive: true,
-+        url: streamUrl
++        url: playerUrl
 +      }, {
 +        enableWorker: true,
 +        enableStashBuffer: false,
@@ -2126,7 +2127,7 @@ index 0000000..fdeacb3
 +        liveBufferLatencyMinRemain: 0.5
 +      });
 +      player.on(window.mpegts.Events.ERROR, function (type, detail, info) {
-+        setStatus('播放失败：' + type + ' / ' + detail + (info ? ' (' + info + ')' : '') +
++        setStatus('播放失败：' + type + ' / ' + detail + (info ? ' (' + JSON.stringify(info) + ')' : '') +
 +          '。若为 4K HEVC 或浏览器不支持该编码，请使用 PotPlayer / VLC 打开下方直链或 M3U。', true);
 +      });
 +      player.on(window.mpegts.Events.LOADING_COMPLETE, function () {

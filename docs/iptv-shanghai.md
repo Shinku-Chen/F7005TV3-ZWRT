@@ -114,14 +114,14 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 ### HTTP 入口与生成机制
 
 - `http://<光猫主 LAN IP>:4022/`（`/index.html`、`/status` 同页）：状态页，显示 M3U 链接与频道按钮；加载成功后清空“正在加载频道列表...”占位文字，仅当 `playlist.m3u` 不存在/加载失败时显示提示；点击频道按钮打开 `/player?url=<流路径>&name=<频道名>`；
-- `http://<光猫主 LAN IP>:4022/player`（`/player.html` 同页，`zte-iptv-msd 1.0.0-r10` 起）：HTML5 网页播放器，使用本机自托管 `/mpegts.min.js`（mpegts.js 1.8.0，Apache-2.0，位于 `/usr/share/zte-iptv-msd/`）＋ MSE 播放 `/rtp/<组播IP>:<端口>` 直播流；包含 `<video controls>`、返回频道列表、频道名/流地址、加载/错误提示、重新连接按钮以及 PotPlayer/VLC 直链与 M3U 链接。仅允许同源 `/rtp/...` 或 `/udp/...`，不依赖公网 CDN；`mpegts.LICENSE` 随包安装；
+- `http://<光猫主 LAN IP>:4022/player`（`/player.html` 同页，`zte-iptv-msd 1.0.0-r10` 起）：HTML5 网页播放器，使用本机自托管 `/mpegts.min.js`（mpegts.js 1.8.0，Apache-2.0，位于 `/usr/share/zte-iptv-msd/`）＋ MSE 播放 `/rtp/<组播IP>:<端口>` 直播流；包含 `<video controls>`、返回频道列表、频道名/流地址、加载/错误提示、重新连接按钮以及 PotPlayer/VLC 直链与 M3U 链接。仅允许同源 `/rtp/...` 或 `/udp/...`，不依赖公网 CDN；`mpegts.LICENSE` 随包安装；传给 mpegts.js 的 url 为绝对地址（`window.location.origin + streamUrl`，避免 Worker 内 fetch 相对路径报 NetworkError），错误事件以 `JSON.stringify(info)` 显示详情而非 `[object Object]`；
 - `http://<光猫主 LAN IP>:4022/mpegts.min.js`：自托管 mpegts.js 静态资源（`application/javascript; charset=utf-8`，缓存 1 天）；
 - `http://<光猫主 LAN IP>:4022/playlist.m3u`（别名 `/iptv.m3u`）：实时读取最新 M3U，返回 `Content-Type: audio/x-mpegurl; charset=utf-8`，可在 PotPlayer / VLC 中直接「打开 URL」或下载；
 - 每次拉取在 `br-lan.85` 上临时创建 `bp85` macvlan，一次性 DHCP 获取 B 面地址并只加运营商认证/EPG 网段路由（不装默认路由），结束后删除；不影响主 WAN、`br-lan.85` 与机顶盒；
 - 频道名来自 EPG JSON，与 `ottauth` channelArray 按 PID 零填充匹配（含 4K 名称映射；EPG 未收录频道显示 `频道 <编号>`）；
 - 输出 `/var/run/zte-iptv-msd/playlist.m3u` 与 `playlist.status.json`；失败时保留上一份有效 M3U 并记录错误，约 60 秒后重试；`playlist_interval=0` 时 MSD 重启保留旧 M3U 且不自动请求认证。
 - 4022 的 `/playlist.m3u`（及 `/`、`/iptv.m3u`、`/rtp/...`）当前默认未设置 `zte_msd.main.token`，**无 token/鉴权**，匿名请求即返回 `200`，对能访问 4022 的局域网设备开放；仅应在可信局域网使用。
-- 网页播放器/占位修复实测：`GET /` 返回 200，无头 Edge 执行页面 JS 后 DOM 不再含“正在加载频道列表...”占位文字、频道按钮指向 `/player?url=...&name=...`；`/player?...` 返回 200、`/mpegts.min.js` 返回 200（273,227 字节）；`/playlist.m3u` 仍为 200/217 条，`/rtp/...` 拉流正常。浏览器实际解码取决于编码：H.264 通常可播，4K HEVC 可能黑屏/报错，页面会提示改用 PotPlayer/VLC 或 M3U。
+- 网页播放器/占位修复实测：`GET /` 返回 200，无头 Edge 执行页面 JS 后 DOM 不再含“正在加载频道列表...”占位文字、频道按钮指向 `/player?url=...&name=...`；`/player?...` 返回 200、`/mpegts.min.js` 返回 200（273,227 字节）；`/playlist.m3u` 仍为 200/217 条，`/rtp/...` 拉流正常。修复 mpegts.js Worker 对相对地址的 NetworkError 后，浏览器复测 CCTV-13HD 页面状态显示“正在播放：CCTV-13HD”，无 NetworkError；错误详情以 JSON 显示。浏览器实际解码取决于编码：H.264 通常可播，4K HEVC 可能黑屏/报错，页面会提示改用 PotPlayer/VLC 或 M3U。
 
 ### 实测结果（2026-12-26）
 
