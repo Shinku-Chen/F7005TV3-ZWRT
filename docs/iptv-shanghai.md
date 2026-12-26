@@ -107,6 +107,8 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 
 页面「一键填入上海电信预设」仅填入 Auth Host 与刷新间隔（占位值 `222.68.208.73:7001`、`900`），不含真实凭证。仅内置上海电信 EPG（无数据源选择或自定义 URL 字段）；`ottauth` 认证不要求也不发送机顶盒 B 面 IP，页面与 UCI 中不展示、不保存该字段（旧版遗留键会在 `apply-msd` 时清理）。填写机顶盒真实 UserID（必填）、SN 与 MAC（建议真实，非空即可）后点击「**启用并应用单播转换**」保存并启动后台刷新；「**立即刷新播放列表**」会先保存当前 MSD 表单并立即拉取一次。状态卡片显示最近成功时间、频道数、错误信息、M3U 地址与刷新/下载按钮。
 
+> 不知道 UserID / SN / MAC 如何获取？见第 10 节「通过抓包获取 IPTV UserID / SN / MAC」。
+
 **为什么必须认证（2026-12-26 实测，临时 B 面接口 bp85t）**：无 Cookie 直接请求 EPG `portal.jsp` / `AuthByAjax.jsp` / `epg7getChannelByAjax.jsp` 均返回 `302` 到 `rebuildsessionrequest.jsp`（页面要求机顶盒端 `Authentication.CTCGetConfig("UserToken")` 重建会话，带随机 `JSESSIONID` 同样被拒）；仅完成 `4kLogAuth`（到 `r4kLogAuth` 取得 `encrytoken`）不 `ottauth` 时 Cookie Jar 为空，EPG 仍 `302`；缺 UserID 在 `pre4kLogAuth` 返回故障 `2023`，缺 SN 在 `r4kLogAuth` 返回 `2901`（无 `encrytoken`），缺 MAC 时 `ottauth` 返回 `2006`，伪造 UserID 在 `ottauth` 返回 `2001`。因此必须保留 `4kLogAuth → ottauth` 授权链：UserID 必须真实，SN/MAC 必须非空（实测可随机但建议真实），无法跳过认证直接拉取频道表。
 
 ### HTTP 入口与生成机制
@@ -191,4 +193,70 @@ ubus call luci.zte-iptv status
 | 管理口失联 | 确认未把 `vlan_filtering=1`/bridge-vlan 持久化进 UCI `network`；插件仅运行时配置 |
 
 > 请勿在公开 Issue/PR 中提交 LOID、PPPoE 账号密码、SN、MAC 或设备备份。
+
+## 10. 通过抓包获取 IPTV UserID / SN / MAC
+
+前提：机顶盒接 `lan2`、A+B 混合口（`ipoe_bridge_hybrid`）运行正常、光猫可 root SSH（按实际接口调整 `lan2` / `br-lan.85`）。注意：机顶盒「终端管理/自检页」只显示宽带号，**不是 IPTV UserID**，专家入口通常需要密码；UserID 形如 `12345678@etv1`，**必须填写真实 IPTV 业务账号**（伪造/不存在会在 `ottauth` 返回 `2001` 用户不存在）；SN 必须非空（实测可随机，建议真实）；MAC 必须非空且合法（实测可随机合法 MAC，建议真实背标 MAC）；缺失 SN 会在 `r4kLogAuth` 返回 `2901`，缺失 MAC 会在 `ottauth` 返回 `2006`。抓包文件含认证凭证，取证后立即删除，切勿提交到公开仓库/Issue/PR。
+
+### 10.1 常规方法（B 面单播未走 NPU offload 时）
+
+```sh
+# 在路由器抓 B 面（按实际接口调整；若 lan2 抓不到 tagged 单播，可用 br-lan.85 或加 vlan 85 and）
+tcpdump -i lan2 -A -nn -s0 'tcp port 7001 or tcp port 80'
+tcpdump -i br-lan.85 -A -nn -s0 'tcp port 7001 or tcp port 80'
+```
+
+1. 保持 tcpdump 运行，给机顶盒断电重启（或重启一次），等待其启动进入正常画面；
+2. 找到 `GET /iptv3a/4kLogAuth.do?Action=Login&UserID=<USERID>&SN=<SN>&Type=iptv4k&Mode=MENU.SMG-4K&FCCSupport=1`；
+3. URL 解码 `UserID` 与 `SN`（如 `%40` → `@`），得到形如 `12345678@etv1` 的 UserID 与 SN；
+4. MAC 可看机顶盒背面标签、系统信息或抓包 HTTP 请求参数；停止抓包并删除临时文件。
+
+### 10.2 ZWRT A+B 混合口（NPU L2 offload 激活，单播抓包看不到时）
+
+`zte-ponctl l2br --json` 显示 PON slot active 时，VLAN 85 单播由 NPU 硬件直通；临时让 `pon.51` 变为 learning/flood 口，触发 NPU `multi_pon_ports` reject，使 VLAN 85 退回 CPU 软桥后抓包：
+
+1. 先记录状态并确认机顶盒业务正常：`zte-ponctl l2br --json`（应看到 `active_count>=1`，slot 含 `pon=pon.85 mcast=pon.51`）。
+2. 临时关闭 `pon.51` 的非学习标记：
+
+   ```sh
+   bridge link set dev pon.51 learning on flood on
+   [ -w /sys/class/net/br-lan/brif/pon.51/learning ] && echo 1 > /sys/class/net/br-lan/brif/pon.51/learning
+   [ -w /sys/class/net/br-lan/brif/pon.51/unicast_flood ] && echo 1 > /sys/class/net/br-lan/brif/pon.51/unicast_flood
+   zte-ponctl l2br --json   # 应不再显示 active 的 PON slot（或 active_count=0）
+   ```
+
+3. 抓 B 面单播：
+
+   ```sh
+   tcpdump -i br-lan.85 -n -s0 -U -w /tmp/stb-auth.pcap 'ip and not multicast'
+   # 可选同时抓 lan2：tcpdump -i lan2 -n -s0 -U -w /tmp/stb-auth-lan2.pcap 'vlan 85 and ip and not multicast'
+   ```
+
+4. 断电/重启机顶盒一次，等其启动后 `Ctrl+C` 停止 tcpdump；
+5. **立即恢复硬件加速**：执行 `/usr/sbin/zte-iptv-ctl hybrid-sync`，再用 `zte-ponctl l2br --json` 确认 PON slot 重新 active（`active_count>=1`、slot 含 `pon=pon.85 mcast=pon.51`），并确认机顶盒直播/点播/回看正常。若未恢复，可手工执行：
+
+   ```sh
+   bridge link set dev pon.51 learning off flood off
+   [ -w /sys/class/net/br-lan/brif/pon.51/learning ] && echo 0 > /sys/class/net/br-lan/brif/pon.51/learning
+   [ -w /sys/class/net/br-lan/brif/pon.51/unicast_flood ] && echo 0 > /sys/class/net/br-lan/brif/pon.51/unicast_flood
+   /usr/sbin/zte-iptv-ctl hybrid-sync
+   zte-ponctl l2br --json
+   ```
+
+   另确认 `cat /sys/class/net/br-lan/bridge/multicast_snooping` 为 `0`。
+
+6. 解析抓包：
+
+   ```sh
+   tcpdump -A -nn -s0 -r /tmp/stb-auth.pcap 'tcp port 7001' | grep -E '4kLogAuth|UserID=|SN='
+   ```
+
+   取 `UserID` 与 `SN` 并 URL 解码；MAC 看背标/系统信息/抓包请求参数（缺失 MAC→`ottauth 2006`，缺失 SN→`r4kLogAuth 2901`，伪造 UserID→`ottauth 2001`）。
+7. 抓包期间可能短暂影响机顶盒直播/点播/回看，完成后必须核对 offload 恢复；最后删除临时 pcap：
+
+   ```sh
+   rm -f /tmp/stb-auth.pcap /tmp/stb-auth-lan2.pcap
+   ```
+
+> 如只需确认参数，可只保留含 `4kLogAuth.do` 的最小输出；不要将完整 pcap、UserID、SN、MAC 上传到公开仓库、Issue 或 PR。
 

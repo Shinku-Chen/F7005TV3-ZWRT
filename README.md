@@ -29,7 +29,7 @@
 
 当前构建配置不预装夸克 WebDAV，可从 iStore 按需安装。[查看五版功能对比](#固件功能对比)
 
-当前构建会在固定 ZWRT 提交（`d8a3519`）上应用 `patches/zte-iptv-a-b-hybrid.patch`，为 `luci-app-zte-iptv` 增加上海电信 A+B 混合口桥接（`ipoe_bridge_hybrid`）、A 面 DHCP Option 125 预设、电脑看直播（仅直播 MSD，自动创建 `br-lan.85`）与上海电信 EPG 自动获取 M3U 播放列表（`http://<光猫IP>:4022/playlist.m3u`）。A+B 混合口 + 仅直播 MSD 已通过 [fxfall/ZWRT#618](https://github.com/fxfall/ZWRT/pull/618) 合入上游 `next`（`ee027bb`）；播放列表功能见上游 PR [fxfall/ZWRT#621](https://github.com/fxfall/ZWRT/pull/621)（未合并前由本仓库补丁携带）。配置步骤与实测状态见 [上海电信 A+B 双平面 IPTV 配置](docs/iptv-shanghai.md)（2026-12-26 实测：机顶盒点播、回看、连续直播正常；电脑 PotPlayer 直播正常；EPG 自动播放列表生成 217 个频道并正常播放）。
+当前构建会在固定 ZWRT 提交（`d8a3519`）上应用 `patches/zte-iptv-a-b-hybrid.patch`，为 `luci-app-zte-iptv` 增加上海电信 A+B 混合口桥接（`ipoe_bridge_hybrid`）、A 面 DHCP Option 125 预设、电脑看直播（仅直播 MSD，自动创建 `br-lan.85`）与上海电信 EPG 自动获取 M3U 播放列表（`http://<光猫IP>:4022/playlist.m3u`）。A+B 混合口 + 仅直播 MSD 已通过 [fxfall/ZWRT#618](https://github.com/fxfall/ZWRT/pull/618) 合入上游 `next`（`ee027bb`）；播放列表功能见上游 PR [fxfall/ZWRT#621](https://github.com/fxfall/ZWRT/pull/621)（未合并前由本仓库补丁携带）。配置步骤、实测状态及 UserID/SN/MAC 抓包获取方法见 [上海电信 A+B 双平面 IPTV 配置](docs/iptv-shanghai.md)（2026-12-26 实测：机顶盒点播、回看、连续直播正常；电脑 PotPlayer 直播正常；EPG 自动播放列表生成 217 个频道并正常播放）。
 
 在 [GitHub Actions](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/workflows/build.yml) 的成功构建中按版本下载名称含 `firmware` 的压缩包（保留 30 天）。工作流仅手动触发。两版解压后的文件同名，请分目录保存。
 
