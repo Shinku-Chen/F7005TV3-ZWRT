@@ -27,7 +27,7 @@
 | **Standard**（默认） | 日常桥接、上网和 IPTV | PON 管理、NPU 加速、IPTV 组播、硬件 SQM、iStore、指定网关、UPnP、MaoFan 默认主题及可选 Argon |
 | **Full** | 需要代理或网络诊断 | Standard 全部功能，另加 OpenClash（含 Mihomo）、tcpdump、iperf3 和 mtr |
 
-当前构建配置不预装 Tailscale 和夸克 WebDAV，可从 iStore 按需安装。[查看五版功能对比](#固件功能对比)
+当前构建配置不预装夸克 WebDAV，可从 iStore 按需安装。[查看五版功能对比](#固件功能对比)
 
 当前构建会在固定 ZWRT 提交（`d8a3519`）上应用 `patches/zte-iptv-a-b-hybrid.patch`，为 `luci-app-zte-iptv` 增加上海电信 A+B 混合口桥接（`ipoe_bridge_hybrid`）、A 面 DHCP Option 125 预设与电脑看直播（仅直播 MSD，自动创建 `br-lan.85`）；上游 PR 见 [fxfall/ZWRT#618](https://github.com/fxfall/ZWRT/pull/618)（未合并前由本仓库补丁携带）。配置步骤与实测状态见 [上海电信 A+B 双平面 IPTV 配置](docs/iptv-shanghai.md)（2026-12-26 实测：机顶盒点播、回看、连续直播正常；电脑 PotPlayer 直播正常）。
 
@@ -57,7 +57,6 @@ Full 不再打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组�
 | 网卡诊断 | ethtool | ethtool-full | ethtool-full | ethtool-full | — |
 | 日常管理 | 软件包管理 | ✅ | ✅ | 软件包管理 | ✅ |
 | OpenClash + Mihomo | — | — | ✅ | — | — |
-| Tailscale | — | — | — | — | ✅ |
 | 夸克 WebDAV | — | — | — | — | ✅ |
 | 网络诊断 | — | — | tcpdump、iperf3、mtr | tcpdump、iperf3 | — |
 | USB 轻 NAS | — | — | — | — | 仅 USB 机型 |

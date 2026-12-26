@@ -5,7 +5,7 @@
 ## 版本选择
 
 - `standard` 默认选择 40 个必选包。完整依赖由 ZWRT 解析。
-- `full` 在此基础上增加 `configs/plugins-full.conf` 中的 4 个包（OpenClash 与网络诊断工具，使用上游 feeds）。Full 不再打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组播转 HTTP 使用 Standard 已预装的 `zte-iptv-msd`（单播转换）。Full 关闭 Ruby YJIT，避免额外 Rust 构建依赖。Tailscale、夸克 WebDAV 不再预装，可在设备上的 iStore 按需安装。
+- `full` 在此基础上增加 `configs/plugins-full.conf` 中的 4 个包（OpenClash 与网络诊断工具，使用上游 feeds）。Full 不再打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组播转 HTTP 使用 Standard 已预装的 `zte-iptv-msd`（单播转换）。Full 关闭 Ruby YJIT，避免额外 Rust 构建依赖。夸克 WebDAV 不再预装，可在设备上的 iStore 按需安装。
 - `both` 并行构建两版。按 artifact 名称中的版本区分，解压到不同目录，内部固件文件名相同。名称中含 `config` 的产物不含固件。
 
 `scripts/mihomo.sh` 固定 OpenClash 的 core 提交与 ARM64 压缩包 SHA-256，检查 ELF 架构后内置到 `/etc/openclash/core/clash_meta`。完整构建还会从成品 SquashFS 中提取该文件复核哈希。升级内核文件时同步核对上游版本和摘要。未预置订阅或账户凭证，网络服务需按实际拓扑配置。纯桥接下部分功能需要额外的管理网络出口。
