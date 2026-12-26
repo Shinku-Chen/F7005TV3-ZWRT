@@ -16,6 +16,7 @@
 - 上游 PR：[fxfall/ZWRT#618](https://github.com/fxfall/ZWRT/pull/618)（未合并前由本仓库补丁携带）。
 - 功能：所选 LAN 口保留在 `br-lan`，A 面未标记 VLAN 1 走主 LAN DHCP（插件自动写入/回滚 `dhcp.lan.dhcp_option_force` 的 Option 125 预设），B 面 tagged VLAN 85 + 组播 VLAN 51 映射；运行时 `vlan_filtering=1`、组播口非学习以启用 NPU L2 桥接卸载、nft 隔离，hotplug/init 自动恢复。
 - 页面预设（一键填入）：`mode=ipoe_bridge_hybrid`、`wan_dev=pon`、`vlan_id=85`、`mcast_vlan=51`、`lan_ports=lan2`、`auth_type=none`、`bridge_igmp_snooping=0`、`hybrid_opt125=125,00:00:00:00:0c:02:06:48:47:57:2d:43:54:0b:02:00:55`。
+- 实测状态（2026-12-26，F7005TV3 HW V3.1 + 上海电信 A+B 双平面机顶盒）：插件 `mode=ipoe_bridge_hybrid`，Option 125 生效、NPU L2 卸载槽位 active；修复 `multi_pon_ports` 后**点播、回看与连续直播正常**（用户真机确认）。
 - 详细步骤、验证命令、实测状态与排障：[上海电信 A+B 双平面 IPTV 配置](iptv-shanghai.md)。
 - 注意：该补丁仅作用于构建时的 ZWRT 源码树，不会修改本仓库里其它插件；若升级 ZWRT 上游 ref，需同步确认补丁可干净应用（`scripts/prepare.sh` 会先 `git apply --check`）。
 

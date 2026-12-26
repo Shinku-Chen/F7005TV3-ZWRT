@@ -90,16 +90,17 @@ ubus call luci.zte-iptv status
 
 ## 实测状态与排障
 
-已在 **ZTE F7005TV3（HW V3.1，上海电信 EPON）** 上按本补丁移除旧自定义脚本后实测：
+已在 **ZTE F7005TV3（HW V3.1，上海电信 EPON + 上海电信 A+B 双平面机顶盒）** 上按本补丁移除旧自定义脚本后实测（插件 `mode=ipoe_bridge_hybrid`）：
 
-- **已实测**：插件配置应用、`br-lan` / `pon.85` / `pon.51` / VLAN 表、nft 隔离、A 面租约（`192.168.1.210`）与 Option 125 自动写入/回滚、B 面 VLAN 85 tagged 单播/组播抓包、IGMP 查询→上报、NPU L2 卸载槽位（`slot mode=pon ... pon=pon.85 mcast=pon.51`）、禁用/重新启用、`ubus call network reload` 与模拟 hotplug/init 顺序后的自动恢复。
+- **已实测**：插件配置应用、`br-lan` / `pon.85` / `pon.51` / VLAN 表、nft 隔离、A 面租约（`192.168.1.210`）与 Option 125 生效/回滚、B 面 VLAN 85 tagged 单播/组播抓包、IGMP 查询→上报、NPU L2 卸载槽位（`slot mode=pon ... pon=pon.85 mcast=pon.51`，`active_count=2 / pon_active_count=1`）、禁用/重新启用、`ubus call network reload` 与模拟 hotplug/init 顺序后的自动恢复。
 - **问题记录与修复**：初版混合口 runtime 未把 `pon.51` 标记非学习，NPU 以 `reject multi_pon_ports` 拒绝 VLAN 85，退化为 CPU 软桥，出现点播/回看失败与直播一段时间后停止；补丁已加入 `learning off flood off` / `unicast_flood=0` 并验证 L2BR PON 槽位激活。
-- **复测建议**：机顶盒界面的点播、回看与长时间直播稳定性以实际画面为准，网络侧路径已按上节验证。
+- **真机播放确认（2026-12-26，用户复测）**：修复 NPU L2 卸载后，机顶盒**点播、回看与连续直播均正常**；测试环境为 F7005TV3 HW V3.1 + 上海电信 A+B 双平面机顶盒，插件 `mode=ipoe_bridge_hybrid`、Option 125 生效、NPU L2 卸载槽位 active。
+- **未验证项**：其它 OLT/地区参数、多机顶盒共享同一混合口等场景尚未验证。
 
 | 现象 | 处理 |
 | :--- | :--- |
 | A 平面认证 DHCP 不成功 | 确认模式是 `ipoe_bridge_hybrid`（不是 `ipoe_bridge`）；`lan2` 仍在 `br-lan`；`dhcp.lan.dhcp_option_force` 含 125 且 dnsmasq 已重载 |
-| 点播/回看不稳定或直播一段时间停止 | 查看 `/sys/kernel/debug/zx279133-l2br`，若为 `reject ... br_vid=85 ... multi_pon_ports`，重新 `zte-iptv-ctl apply`（或 `hybrid-sync`）让 `pon.51` 恢复 `learning off flood off`；检查 `multicast_snooping=0` |
+| 点播/回看不稳定或直播一段时间停止 | 查看 `/sys/kernel/debug/zx279133-l2br`，若为 `reject ... br_vid=85 ... multi_pon_ports`，重新 `zte-iptv-ctl apply`（或 `hybrid-sync`）让 `pon.51` 恢复 `learning off flood off`；检查 `multicast_snooping=0`。该根因已修复，修复后点播、回看与连续直播实测正常 |
 | 组播卡顿/重复 | 确认 `multicast_snooping=0`、`multicast_querier=0`；`40-zte-mcast` 会重开 snooping，插件 hotplug/init 延迟同步会关回；`logread` 可查 |
 | 管理口失联 | 确认未把 `vlan_filtering=1`/bridge-vlan 持久化进 UCI `network`；插件仅运行时配置 |
 
