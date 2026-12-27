@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 当前构建默认跟随上游 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) `next` 最新提交，直接使用上游 `luci-app-zte-iptv`（`2.0.0-r25`）、`zte-iptv-msd`（`1.0.0-r12`）与可选扩展包 `zte-iptv-epg-shanghai`（`1.0.0-r2`，Apache-2.0，Standard 与 Full 的 `configs/plugins-zte_f7005tv3.conf` 均已选中）；核心包 `zte-iptv-msd` 保持 GPL-2.0-only，仅在检测到扩展文件时暴露 `/playlist.m3u`、`/iptv.m3u`、`/player`、`/mpegts.min.js` 等入口。
+- 当前构建默认跟随上游 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) `next` 最新提交，直接使用上游 `luci-app-zte-iptv`、`zte-iptv-msd` 与可选扩展包 `zte-iptv-epg-shanghai`（Apache-2.0，Standard 与 Full 的 `configs/plugins-zte_f7005tv3.conf` 均已选中）；核心包 `zte-iptv-msd` 保持 GPL-2.0-only，仅在检测到扩展文件时暴露 `/playlist.m3u`、`/iptv.m3u`、`/player`、`/mpegts.min.js` 等入口。
 - 功能：A+B 混合口桥接（`ipoe_bridge_hybrid`）、A 面 DHCP Option 125 自动注入/回滚、NPU L2 桥接卸载所需的组播口非学习标记、hotplug/init 自动恢复、仅直播 MSD（`br-lan.85` 自动创建）、上海电信 EPG 播放列表拉取与 4022 M3U 入口/网页播放器、LuCI 预设与状态显示、4022 token 鉴权与 LuCI 链接 token 透传。
 
 ## 适用拓扑
@@ -70,7 +70,7 @@ A+B 混合口启用后，可由 `zte-iptv-msd` 加入直播组播并通过 HTTP 
 | FCC 快速切台 | `enable_fcc` | `0`（关闭） |
 | RTSP 回看代理 | `enable_rtsp` | `0`（关闭） |
 
-插件会自动执行 `bridge vlan add dev br-lan vid 85 tagged self`、创建 `br-lan.85`（`10.254.254.2/30`）、重启 MSD；`mcast_iface=auto` 由上游 `zte-iptv-msd` init 解析为 `br-lan.85`（1.0.0-r12）。无需手工建 VLAN 接口。
+插件会自动执行 `bridge vlan add dev br-lan vid 85 tagged self`、创建 `br-lan.85`（`10.254.254.2/30`）、重启 MSD；`mcast_iface=auto` 由上游 `zte-iptv-msd` init 解析为 `br-lan.85`。无需手工建 VLAN 接口。
 
 ### 播放 URL 与验证
 
@@ -89,7 +89,7 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 
 ## 上海电信 EPG 自动获取播放列表与 4022 M3U 入口
 
-上海电信 EPG 播放列表拉取器与 4022 网页播放器由可选扩展包 `zte-iptv-epg-shanghai`（Apache-2.0，`1.0.0-r2`）提供，核心包 `zte-iptv-msd`（`1.0.0-r12`，GPL-2.0-only）只保留轻量挂载入口并在检测到扩展文件时暴露相关路由；`luci-app-zte-iptv` 为 `2.0.0-r25`。在插件页面填写本机机顶盒认证参数并启用后，后台定时走完 `4kLogAuth → ottauth → EPG` 认证链，解析频道名与组播地址并生成 M3U；全部配置归属 `zte_msd.main` 与 LuCI 页面，无需 Python 或手工脚本。**仓库、预设与文档不包含真实 UserID / SN / MAC**。
+上海电信 EPG 播放列表拉取器与 4022 网页播放器由可选扩展包 `zte-iptv-epg-shanghai`（Apache-2.0）提供，核心包 `zte-iptv-msd`（GPL-2.0-only）只保留轻量挂载入口并在检测到扩展文件时暴露相关路由；`luci-app-zte-iptv` 由上游 `next` 提供。在插件页面填写本机机顶盒认证参数并启用后，后台定时走完 `4kLogAuth → ottauth → EPG` 认证链，解析频道名与组播地址并生成 M3U；全部配置归属 `zte_msd.main` 与 LuCI 页面，无需 Python 或手工脚本。**仓库、预设与文档不包含真实 UserID / SN / MAC**。
 
 ### 页面配置预设
 
@@ -113,7 +113,7 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 ### HTTP 入口与生成机制
 
 - `http://<光猫主 LAN IP>:4022/`（`/index.html`、`/status` 同页）：状态页，显示 M3U 链接与频道按钮；加载成功后清空“正在加载频道列表...”占位文字，仅当 `playlist.m3u` 不存在/加载失败时显示提示；点击频道按钮打开 `/player?url=<流路径>&name=<频道名>`；
-- `http://<光猫主 LAN IP>:4022/player`（`/player.html` 同页，由扩展包 `zte-iptv-epg-shanghai 1.0.0-r2` / 核心 `zte-iptv-msd 1.0.0-r12` 提供）：HTML5 网页播放器，使用本机自托管 `/mpegts.min.js`（mpegts.js 1.8.0，Apache-2.0，位于 `/usr/share/zte-iptv-msd/`）＋ MSE 播放 `/rtp/<组播IP>:<端口>` 直播流；包含 `<video controls>`、返回频道列表、频道名/流地址、加载/错误提示、重新连接按钮以及 PotPlayer/VLC 直链与 M3U 链接。仅允许同源 `/rtp/...` 或 `/udp/...`，不依赖公网 CDN；`mpegts.LICENSE` 随扩展包安装；传给 mpegts.js 的 url 为绝对地址（`window.location.origin + streamUrl`，避免 Worker 内 fetch 相对路径报 NetworkError），错误事件以 `JSON.stringify(info)` 显示详情而非 `[object Object]`。开启 token 时，页面动态加载 `/mpegts.min.js?token=...`，并把 token 透传到 M3U/iptv.m3u/状态页链接、直链与播放地址；
+- `http://<光猫主 LAN IP>:4022/player`（`/player.html` 同页，由扩展包 `zte-iptv-epg-shanghai` / 核心 `zte-iptv-msd` 提供）：HTML5 网页播放器，使用本机自托管 `/mpegts.min.js`（mpegts.js 1.8.0，Apache-2.0，位于 `/usr/share/zte-iptv-msd/`）＋ MSE 播放 `/rtp/<组播IP>:<端口>` 直播流；包含 `<video controls>`、返回频道列表、频道名/流地址、加载/错误提示、重新连接按钮以及 PotPlayer/VLC 直链与 M3U 链接。仅允许同源 `/rtp/...` 或 `/udp/...`，不依赖公网 CDN；`mpegts.LICENSE` 随扩展包安装；传给 mpegts.js 的 url 为绝对地址（`window.location.origin + streamUrl`，避免 Worker 内 fetch 相对路径报 NetworkError），错误事件以 `JSON.stringify(info)` 显示详情而非 `[object Object]`。开启 token 时，页面动态加载 `/mpegts.min.js?token=...`，并把 token 透传到 M3U/iptv.m3u/状态页链接、直链与播放地址；
 - `http://<光猫主 LAN IP>:4022/mpegts.min.js`：自托管 mpegts.js 静态资源（`application/javascript; charset=utf-8`，缓存 1 天），仅扩展包安装时提供；
 - `http://<光猫主 LAN IP>:4022/playlist.m3u`（别名 `/iptv.m3u`）：实时读取最新 M3U，返回 `Content-Type: audio/x-mpegurl; charset=utf-8`，可在 PotPlayer / VLC 中直接「打开 URL」或下载；设置 `zte_msd.main.token` 时，响应会为每条 `/rtp/`、`/udp/`、`/fcc/` URL 动态追加当前 `?token=...`，磁盘上的 M3U 不保存 token；
 - 每次拉取根据 `network.lan.device`、UCI bridge section（如 `br-lan.1` → `br-lan`）与 `zte_iptv.main.vlan_id` 动态解析 `<bridge>.<vlan_id>`；在解析出的接口（VLAN 85 时为 `br-lan.85`）上临时创建 `bp<vlan_id>`（VLAN 85 时为 `bp85`）macvlan，一次性 DHCP 获取 B 面地址并只加运营商认证/EPG 网段路由（不装默认路由），结束后或 EXIT/INT/TERM 时由 trap 删除；不影响主 WAN、`br-lan.85` 与机顶盒；
