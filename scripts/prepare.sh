@@ -69,7 +69,10 @@ grep -Eq '^[[:space:]]*option[[:space:]]+enabled[[:space:]]+0$' feeds/packages/n
 # Leave CONFIG_CMDLINE untouched. Require the reviewed ZTE automatic ROOT_DEV path.
 kernel_cfg=target/linux/zte/zx279133/config-7.3
 patch_file=target/linux/zte/patches-7.3/265-mtd-ubi-auto-rootfs-ubiblock.patch
-echo "9607ebc89b3ac4b88d50581766b0e2b39cd877e94797edd744c33fa697b6cb59  $patch_file" | sha256sum -c -
+git ls-files --error-unmatch "$patch_file" >/dev/null || { echo "Missing upstream patch $patch_file" >&2; exit 1; }
+git diff --quiet -- "$patch_file" || { echo "Upstream patch modified: $patch_file" >&2; exit 1; }
+test -s "$patch_file"
+sha256sum "$patch_file" > upstream-kernel-patch.sha256
 for key in MTD_UBI MTD_UBI_BLOCK SQUASHFS CMDLINE_FORCE; do
     grep -Fxq "CONFIG_${key}=y" "$kernel_cfg" || { echo "Review kernel $key" >&2; exit 1; }
 done

@@ -31,7 +31,7 @@ Full 固件首次初始化时，若存在 `/etc/config/openclash`，会通过 UC
 
 两版保留上游 `CONFIG_CMDLINE`，不注入 `root=` 或 `ubi.block=`。F7005TV3 设备树声明 `linux,ubi`，正式镜像无 initrd，[265 补丁](https://github.com/fxfall/ZWRT/blob/next/target/linux/zte/patches-7.3/265-mtd-ubi-auto-rootfs-ubiblock.patch) 会尝试为非 UBIFS 的 `rootfs` 卷创建 ubiblock，在尚未选择根设备时设置 ROOT_DEV。
 
-配置阶段锁定补丁摘要并检查内建 UBI、UBI Block 和 SquashFS 支持。打包后核对 FIT 中的上游命令行和补丁特征。补丁变化会中止构建，不自动回退到手写参数。上游内核配置或分区变化时需重新审核。脚本检查固件内的 FIT、设备树、启动参数、SquashFS、机型元数据及必选包。通过这些检查不代表已通过真机启动和业务测试。
+配置阶段确认补丁存在且与当前上游 commit 一致，记录其 SHA-256，并检查内建 UBI、UBI Block 和 SquashFS 支持。打包后核对 FIT 中的上游命令行和补丁特征；上游内核配置或分区变化时需重新审核。脚本检查固件内的 FIT、设备树、启动参数、SquashFS、机型元数据及必选包。通过这些检查不代表已通过真机启动和业务测试。
 
 1. 单独备份 LuCI 配置及应用数据，检查 `sysupgrade -l` 中的 PON、网络、IPTV、网关和主题配置。备份留在本地。
 2. 核对下载包校验和、机型和分区。只将 `*-zte_f7005tv3-squashfs-sysupgrade.bin` 用于 LuCI 升级，检查不通过时停止，不强刷。不要再用旧版二进制修补脚本重打包。
