@@ -2,11 +2,11 @@
 
 本文说明如何在本仓库构建的 ZWRT 固件上用 `luci-app-zte-iptv` 插件接入上海电信 A/B 双平面机顶盒（单根网线，A 面主 LAN + B 面 VLAN 85 专网）。
 
-## 当前补丁状态
+## 上游状态
 
-- 本仓库在 `scripts/prepare.sh` 中，对 `build.yml` 固定的 ZWRT 提交（`d8a351989e376e74d902a79430b51c3d828ba9c9`）应用 `patches/zte-iptv-a-b-hybrid.patch`，为 `luci-app-zte-iptv` 增加 `ipoe_bridge_hybrid`（A+B 混合口桥接）模式，并把上海电信 EPG 播放列表与 4022 网页播放器拆分为可选扩展包 `zte-iptv-epg-shanghai`（Apache-2.0）；核心包 `zte-iptv-msd` 保持 GPL-2.0-only。Standard 与 Full 的 `configs/plugins-zte_f7005tv3.conf` 均已选中该扩展包。
-- 上游状态：A+B 混合口 + 仅直播 MSD 已通过 [fxfall/ZWRT#618](https://github.com/fxfall/ZWRT/pull/618) 合入上游 `next`（提交 `ee027bb`）；上海电信 EPG 播放列表/网页播放器见 [fxfall/ZWRT#621](https://github.com/fxfall/ZWRT/pull/621)（已按评审意见完成拆包、运行时依赖、token 鉴权、动态父桥与清理等整改并 rebase，尚未合并）。由于本仓库构建仍固定 `d8a3519`，`patches/zte-iptv-a-b-hybrid.patch` 继续携带全部修改；升级固定 ref 后可逐步移除已合入部分。
-- 补丁包含：A+B 混合口拓扑、A 面 DHCP Option 125 自动注入/回滚、NPU L2 桥接卸载所需的组播口非学习标记、hotplug/init 自动恢复、仅直播 MSD（`br-lan.85` 自动创建）、上海电信 EPG 播放列表拉取与 4022 M3U 入口/网页播放器、LuCI 预设与状态显示、扩展包拆包与 4022 token 透传。版本：`luci-app-zte-iptv` 2.0.0-r24、`zte-iptv-msd` 1.0.0-r11、`zte-iptv-epg-shanghai` 1.0.0-r1。
+- 当前构建默认跟随上游 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) `next` 最新提交，不再应用本地 IPTV 补丁。上游已包含 `ipoe_bridge_hybrid`（A+B 混合口桥接）模式、上海电信 EPG 播放列表与 4022 网页播放器（可选扩展包 `zte-iptv-epg-shanghai`，Apache-2.0；核心包 `zte-iptv-msd` 保持 GPL-2.0-only）。Standard 与 Full 的 `configs/plugins-zte_f7005tv3.conf` 均已选中该扩展包。
+- 上游状态：A+B 混合口 + 仅直播 MSD 已通过 [fxfall/ZWRT#618](https://github.com/fxfall/ZWRT/pull/618) 合入上游 `next`（`ee027bb`）；上海电信 EPG 播放列表/网页播放器已通过 [fxfall/ZWRT#621](https://github.com/fxfall/ZWRT/pull/621) 合入上游 `next`（`c08d867`）。本仓库已移除 `patches/zte-iptv-a-b-hybrid.patch` 与 `scripts/prepare.sh` 中的应用步骤。
+- 上游包含：A+B 混合口拓扑、A 面 DHCP Option 125 自动注入/回滚、NPU L2 桥接卸载所需的组播口非学习标记、hotplug/init 自动恢复、仅直播 MSD（`br-lan.85` 自动创建）、上海电信 EPG 播放列表拉取与 4022 M3U 入口/网页播放器、LuCI 预设与状态显示、扩展包拆包与 4022 token 透传。版本：`luci-app-zte-iptv` 2.0.0-r24、`zte-iptv-msd` 1.0.0-r11、`zte-iptv-epg-shanghai` 1.0.0-r1。
 
 ## 适用拓扑
 
@@ -139,7 +139,7 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 - **拆包暴露**：临时移走扩展文件模拟未安装时，`/playlist.m3u`、`/iptv.m3u`、`/player`、`/mpegts.min.js` 均返回 `404`，`/` 状态页 HTML 不含 `playlist`/`m3u`/`chlist` 且状态表正常；恢复后全部 `200`，`ubus call luci.zte-iptv status` 显示 `playlist.installed=true`。
 - **token 开/关**：设置含 `+`、`/` 的临时测试 token（验证后已清除，最终 token 为空）时，无 token 访问 4022 的 `/`、`/status`、`/playlist.m3u`、`/iptv.m3u`、`/player`、`/mpegts.min.js`、`/status.json`、`/rtp/...` 全部 `403`；带 URL 编码 `?token=...` 全部 `200`；`/playlist.m3u` 的 217/217 条流地址均动态带 `?token=...`，磁盘 M3U 不含 token；无头 Edge 验证状态页占位文字清空且频道按钮带 token、播放器页动态加载 `/mpegts.min.js?token=...` 且流地址带 token；带 token 拉取 `/rtp/233.18.204.79:5140` 5 秒得到 5,560,100 字节、188B 对齐、TS 首字节 `0x47`。清除 token 后匿名 `/` 恢复 `200`。
 - **刷新与清理**：`zte-iptv-ctl playlist-refresh` 约 6 秒生成 217 频道；刷新期间只出现 0600 权限的 `.playlist.cookies` 等临时文件，**没有 `.playlist.aes.in`**；结束后临时文件全部清理、`bp85` 已删除；向刷新进程发送 SIGTERM 后 `bp85` 也被 trap 清理，daemon 不受影响。`l2br active_count=1`、`br-lan` VLAN/pon.*、`br-lan.85`、A 面租约与 Option 125 保持正常。
-- **验证边界**：以上为在运行中的 F7005TV3 上部署对应插件文件后的真机复测；新补丁已在固定的 `d8a3519` 上通过 `git apply --check` 与脚本/C/ucode 语法检查，但尚未用该补丁重新完整编译并刷写整包固件。
+- **验证边界**：以上为在运行中的 F7005TV3 上部署对应插件文件后的真机复测；移除本地补丁后尚未重新完整编译并刷写整包固件。
 
 **限制**：仅内置上海电信 EPG 自动认证（无数据源选择或自定义 URL 源）；仅直播列表；FCC/RTSP 回看未启用；EPG 未收录频道使用 `频道 <编号>`；其它地区/运营商未验证；浏览器网页播放器依赖 mpegts.js + MSE/H.264，4K HEVC 等不支持的编码请改用 PotPlayer/VLC（无公网 CDN fallback）；4022 默认对局域网开放，设置 token 后需使用带 token 的 URL/M3U。
 

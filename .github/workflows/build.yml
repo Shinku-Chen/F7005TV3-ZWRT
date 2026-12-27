@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "ZWRT 分支 / 标签 / commit"
+        description: "ZWRT 分支 / 标签 / commit（默认 next 最新）"
         required: false
-        default: d8a351989e376e74d902a79430b51c3d828ba9c9
+        default: next
       edition:
         description: "版本（both 分别构建两个版本）"
         type: choice
@@ -61,7 +61,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: fxfall/ZWRT
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || 'next' }}
           persist-credentials: false
           path: ZWRT
           fetch-depth: 1
