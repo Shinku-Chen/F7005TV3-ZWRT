@@ -1,12 +1,11 @@
-# F7005TV3 标准版与增强版
+# F7005TV3-ZWRT 固件
 
 适用于已运行 ZWRT、使用 16 MiB kernel 和 216 MiB 共享 UBI 的电信版 F7005TV3。仅生成原生 SquashFS sysupgrade 包，保留固件元数据。首次从原厂迁移和救援需要单独的内存版镜像，不能把本升级包写入原厂 B 槽。
 
-## 版本选择
+## 固件内容
 
-- `standard` 默认选择 41 个必选包（含可选扩展包 `zte-iptv-epg-shanghai`，为上海电信 EPG 播放列表与 4022 网页播放器提供支持；核心 `zte-iptv-msd` 保持 GPL-2.0-only，扩展包声明 Apache-2.0 与 ucode/curl/openssl-util/ip-full/ip-bridge/kmod-macvlan 等运行时依赖）。完整依赖由 ZWRT 解析。
-- `full` 在此基础上增加 `configs/plugins-full.conf` 中的 3 个包（`tcpdump`、`iperf3`、`mtr-nojson`，使用上游 feeds）。Full 不打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组播转 HTTP 使用 Standard 已预装的 `zte-iptv-msd`（单播转换）。夸克 WebDAV 不预装，可在设备上的 iStore 按需安装。
-- `both` 并行构建两版。按 artifact 名称中的版本区分，解压到不同目录，内部固件文件名相同。名称中含 `config` 的产物不含固件。
+F7005TV3-ZWRT 为单一完整固件，包含 `configs/plugins.conf` 与 `configs/plugins-zte_f7005tv3.conf` 中的必选包：PON 驱动与管理、IPTV 专网（含 `luci-app-zte-iptv`、`zte-iptv-msd`、`zte-iptv-epg-shanghai`、`zte-iptv-omcproxy`）、硬件 SQM、行为审计、VPN/加密加速、iStore、指定网关、UPnP、MaoFan/Argon 主题以及 `tcpdump`、`iperf3`、`mtr-nojson` 等网络诊断工具。不打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组播转 HTTP 使用已预装的 `zte-iptv-msd`（单播转换）。夸克 WebDAV 不预装，可在设备上的 iStore 按需安装。
+
 
 
 ## 构建
@@ -16,18 +15,18 @@
 - `configs/base.config` 选择机型、APK、SquashFS 和简体中文。
 - `configs/plugins.conf` 选择通用软件，`configs/plugins-zte_f7005tv3.conf` 保留光猫驱动、PON、IPTV（含 `luci-app-zte-iptv`、`zte-iptv-msd`、`zte-iptv-epg-shanghai`、`zte-iptv-omcproxy`）、SQM 和审计。每行一个必选包名。临时增选可用 `extra_packages`。IPTV 播放列表/网页播放器全部在插件页面配置；设置 `zte_msd.main.token` 后 4022 所有路径统一需要 `?token=...`，默认 token 为空。
 - `configs/packages.extra.conf` 按仓库、引用、包目录引入第三方源码；默认 `HEAD` 跟随各仓库默认分支最新提交，也可填入 40 位 commit 固定版本。更新前检查包版本、许可证及依赖。构建脚本将其复制到 ZWRT 的 `package/shinku/`，避免生成无效的 iStore 系统软件源。
-- 在干净的 ZWRT 源码根目录运行 `bash /path/to/F7005TV3-ZWRT/scripts/prepare.sh` 可以复现标准版配置阶段，增强版在该命令前加 `EDITION=full`。脚本会修改该源码树，仅用于一次性构建目录。
+- 在干净的 ZWRT 源码根目录运行 `bash /path/to/F7005TV3-ZWRT/scripts/prepare.sh` 可以复现配置阶段。脚本会修改该源码树，仅用于一次性构建目录。
 
-两版首次初始化默认使用 MaoFan，也可切换至 Argon、Design 或 Bootstrap。Argon 仅注册主题并迁移自身配置。后续保留配置升级时，若已保留 luci.main.shinku_initialized 标记，会沿用原来的主题选择。
+F7005TV3-ZWRT 固件首次初始化默认使用 MaoFan，也可切换至 Argon、Design 或 Bootstrap。Argon 仅注册主题并迁移自身配置。后续保留配置升级时，若已保留 luci.main.shinku_initialized 标记，会沿用原来的主题选择。
 
 
-两版都内置 UPnP 管理页，默认关闭服务，保留已有配置时沿用原设置。网卡诊断使用与上游 ZWRT 一致的 `ethtool`，不预装 `ethtool-full`；不要在 `extra_packages` 中指定 `ethtool-full`。
+F7005TV3-ZWRT 内置 UPnP 管理页，默认关闭服务，保留已有配置时沿用原设置。网卡诊断使用与上游 ZWRT 一致的 `ethtool`，不预装 `ethtool-full`；不要在 `extra_packages` 中指定 `ethtool-full`。
 
 固件不会写入个人网络、PON 认证、桥接、DHCP 或网关规则。指定网关通过本机 dnsmasq 分发 DHCPv4 选项，纯桥接时应在实际的 DHCP 服务器上配置。iStore 随镜像安装，在线目录和软件下载仍要求光猫本机能联网。
 
 ## 升级前检查
 
-两版保留上游 `CONFIG_CMDLINE`，不注入 `root=` 或 `ubi.block=`。F7005TV3 设备树声明 `linux,ubi`，正式镜像无 initrd，[265 补丁](https://github.com/fxfall/ZWRT/blob/next/target/linux/zte/patches-7.3/265-mtd-ubi-auto-rootfs-ubiblock.patch) 会尝试为非 UBIFS 的 `rootfs` 卷创建 ubiblock，在尚未选择根设备时设置 ROOT_DEV。
+F7005TV3-ZWRT 保留上游 `CONFIG_CMDLINE`，不注入 `root=` 或 `ubi.block=`。F7005TV3 设备树声明 `linux,ubi`，正式镜像无 initrd，[265 补丁](https://github.com/fxfall/ZWRT/blob/next/target/linux/zte/patches-7.3/265-mtd-ubi-auto-rootfs-ubiblock.patch) 会尝试为非 UBIFS 的 `rootfs` 卷创建 ubiblock，在尚未选择根设备时设置 ROOT_DEV。
 
 配置阶段确认补丁存在且与当前上游 commit 一致，记录其 SHA-256，并检查内建 UBI、UBI Block 和 SquashFS 支持。打包后核对 FIT 中的上游命令行和补丁特征；上游内核配置或分区变化时需重新审核。脚本检查固件内的 FIT、设备树、启动参数、SquashFS、机型元数据及必选包。通过这些检查不代表已通过真机启动和业务测试。
 

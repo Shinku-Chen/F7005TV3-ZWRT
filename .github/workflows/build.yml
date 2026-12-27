@@ -7,11 +7,6 @@ on:
         description: "ZWRT 分支 / 标签 / commit（默认 next 最新）"
         required: false
         default: next
-      edition:
-        description: "版本（both 分别构建两个版本）"
-        type: choice
-        options: [standard, full, both]
-        default: standard
       check_only:
         description: "仅验证插件和构建配置，不编译固件"
         type: boolean
@@ -25,18 +20,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: zwrt-${{ github.ref }}-${{ inputs.edition }}-${{ inputs.check_only }}
+  group: zwrt-${{ github.ref }}-${{ inputs.check_only }}
   cancel-in-progress: false
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        edition: ${{ fromJSON(inputs.edition == 'both' && '["standard","full"]' || inputs.edition == 'full' && '["full"]' || '["standard"]') }}
-    name: Build F7005TV3 ${{ matrix.edition }}
-    env:
-      EDITION: ${{ matrix.edition }}
+    name: Build F7005TV3-ZWRT
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
@@ -89,7 +78,6 @@ jobs:
           bash ../scripts/prepare.sh
           mkdir ../out
           cp shinku-packages.txt shinku-sources.txt upstream-cmdline.txt upstream-kernel-patch.sha256 ../out/
-          echo "$EDITION" > ../out/edition.txt
           ./scripts/diffconfig.sh > ../out/diffconfig
           git rev-parse HEAD > ../out/zwrt-commit.txt
           git -C .. rev-parse HEAD > ../out/recipe-commit.txt
@@ -125,7 +113,7 @@ jobs:
       - name: Upload verified artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: f7005tv3-${{ matrix.edition }}-${{ inputs.check_only && 'config' || 'firmware' }}-${{ github.run_number }}
+          name: F7005TV3-ZWRT-${{ inputs.check_only && 'config' || 'firmware' }}-${{ github.run_number }}
           path: out/
           if-no-files-found: error
           retention-days: 30

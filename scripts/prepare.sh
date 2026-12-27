@@ -4,11 +4,6 @@ set -euo pipefail
 recipe=$(cd "$(dirname "$0")/.." && pwd)
 cfg="$recipe/configs"
 [[ -f scripts/feeds && -d target/linux/zte ]] || { echo "Expected a ZWRT checkout" >&2; exit 1; }
-edition=${EDITION:-standard}
-case "$edition" in
-    standard|full) ;;
-    *) echo "Invalid edition: $edition" >&2; exit 1 ;;
-esac
 
 mkdir -p package/shinku
 scratch=$(mktemp -d)
@@ -16,9 +11,6 @@ trap 'rm -rf -- "$scratch"' EXIT
 
 # Import only the package directories. iStore manages its own runtime APK repo.
 cp "$cfg/packages.extra.conf" shinku-sources.txt
-if [[ "$edition" == full ]]; then
-    cat "$cfg/packages.full.conf" >> shinku-sources.txt
-fi
 while IFS='|' read -r repo rev subdir; do
     [[ -z "$repo" || "$repo" == \#* ]] && continue
     src="$scratch/${repo##*/}"
@@ -83,7 +75,6 @@ install -Dm755 "$recipe/files/etc/uci-defaults/99-shinku-defaults" files/etc/uci
 cp "$cfg/base.config" .config
 {
     cat "$cfg/plugins.conf" "$cfg/plugins-zte_f7005tv3.conf"
-    if [[ "$edition" == full ]]; then cat "$cfg/plugins-full.conf"; fi
     printf '\n%s\n' "${EXTRA_PACKAGES:-}" | tr '[:space:]' '\n'
 } | sed '/^#/d; /^$/d' | LC_ALL=C sort -u > shinku-packages.txt
 while read -r pkg; do

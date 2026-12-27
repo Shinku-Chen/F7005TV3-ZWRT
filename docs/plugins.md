@@ -11,7 +11,7 @@
 
 ## 上海电信 A+B 双平面 IPTV（上游 next）
 
-构建默认跟随上游 `fxfall/ZWRT` `next`，使用最新的 `luci-app-zte-iptv`、`zte-iptv-msd`、`zte-iptv-epg-shanghai` 插件（Standard 与 Full 的 `configs/plugins-zte_f7005tv3.conf` 均已选中）：
+构建默认跟随上游 `fxfall/ZWRT` `next`，使用最新的 `luci-app-zte-iptv`、`zte-iptv-msd`、`zte-iptv-epg-shanghai` 插件（`configs/plugins-zte_f7005tv3.conf` 已选中）：
 
 - 上游：[fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 `next` 分支，构建直接使用其最新版本插件。
 - 功能：所选 LAN 口保留在 `br-lan`，A 面未标记 VLAN 1 走主 LAN DHCP（插件自动写入/回滚 `dhcp.lan.dhcp_option_force` 的 Option 125 预设），B 面 tagged VLAN 85 + 组播 VLAN 51 映射；运行时 `vlan_filtering=1`、组播口非学习以启用 NPU L2 桥接卸载、nft 隔离，hotplug/init 自动恢复。

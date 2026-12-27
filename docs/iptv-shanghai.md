@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 当前构建默认跟随上游 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) `next` 最新提交，直接使用上游 `luci-app-zte-iptv`、`zte-iptv-msd` 与可选扩展包 `zte-iptv-epg-shanghai`（Apache-2.0，Standard 与 Full 的 `configs/plugins-zte_f7005tv3.conf` 均已选中）；核心包 `zte-iptv-msd` 保持 GPL-2.0-only，仅在检测到扩展文件时暴露 `/playlist.m3u`、`/iptv.m3u`、`/player`、`/mpegts.min.js` 等入口。
+- 当前构建默认跟随上游 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) `next` 最新提交，直接使用上游 `luci-app-zte-iptv`、`zte-iptv-msd` 与可选扩展包 `zte-iptv-epg-shanghai`（Apache-2.0，`configs/plugins-zte_f7005tv3.conf` 已选中）；核心包 `zte-iptv-msd` 保持 GPL-2.0-only，仅在检测到扩展文件时暴露 `/playlist.m3u`、`/iptv.m3u`、`/player`、`/mpegts.min.js` 等入口。
 - 功能：A+B 混合口桥接（`ipoe_bridge_hybrid`）、A 面 DHCP Option 125 自动注入/回滚、NPU L2 桥接卸载所需的组播口非学习标记、hotplug/init 自动恢复、仅直播 MSD（`br-lan.85` 自动创建）、上海电信 EPG 播放列表拉取与 4022 M3U 入口/网页播放器、LuCI 预设与状态显示、4022 token 鉴权与 LuCI 链接 token 透传。
 
 ## 适用拓扑
@@ -93,7 +93,7 @@ curl -o /tmp/live.ts --max-time 6 http://192.168.1.1:4022/rtp/<组播IP>:<端口
 
 ### 页面配置预设
 
-前置：已安装可选扩展包 `zte-iptv-epg-shanghai`（本仓库 Standard/Full 固件默认包含；手动安装用 `apk add zte-iptv-epg-shanghai` 或旧包管理器 `opkg install zte-iptv-epg-shanghai`），已启用 A+B 混合口与仅直播 MSD。未安装扩展包时核心包不暴露 `/playlist.m3u`、`/iptv.m3u`、`/player`、`/mpegts.min.js`，LuCI 也不显示「播放列表获取」页签。进入 **IPTV 专网 → 单播转换 → 播放列表获取**，点击「**一键填入上海电信预设**」或手工设置：
+前置：已安装可选扩展包 `zte-iptv-epg-shanghai`（F7005TV3-ZWRT 固件默认包含；手动安装用 `apk add zte-iptv-epg-shanghai` 或旧包管理器 `opkg install zte-iptv-epg-shanghai`），已启用 A+B 混合口与仅直播 MSD。未安装扩展包时核心包不暴露 `/playlist.m3u`、`/iptv.m3u`、`/player`、`/mpegts.min.js`，LuCI 也不显示「播放列表获取」页签。进入 **IPTV 专网 → 单播转换 → 播放列表获取**，点击「**一键填入上海电信预设**」或手工设置：
 
 | 配置项 | UCI 键（`zte_msd.main`） | 预设 / 说明 |
 | :--- | :--- | :--- |

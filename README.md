@@ -2,7 +2,7 @@
 
 中兴 **ZXHN F7005TV3 电信版**（HW V3.1，`vid=4`）的刷机指南与 [ZWRT](https://github.com/fxfall/ZWRT) 固件构建配置。
 
-**原厂系统**请先完成[首次刷机](#首次刷机)。**已运行 ZWRT** 的设备可直接查看[升级到 Standard 或 Full](#升级到-standard-或-full)。
+**原厂系统**请先完成[首次刷机](#首次刷机)。**已运行 ZWRT** 的设备可直接查看[升级 F7005TV3-ZWRT](#升级-f7005tv3-zwrt)。
 
 ## 首次刷机
 
@@ -18,22 +18,18 @@
 
 免拆机正式包已包含 `kernel_patched.fit`，无需单独刷入。生成本机引导环境所需的工具见[刷机脚本](scripts/)。
 
-## 升级到 Standard 或 Full
+## 升级 F7005TV3-ZWRT
 
 仅适用于已运行 ZWRT 且分区为 **16 MiB kernel + 216 MiB UBI** 的设备。请勿将升级包上传到原厂管理页。
 
-| 版本 | 适合场景 | 预装功能 |
-| --- | --- | --- |
-| **Standard**（默认） | 日常桥接、上网和 IPTV | PON 管理、NPU 加速、IPTV 组播、硬件 SQM、iStore、指定网关、UPnP、MaoFan 默认主题及可选 Argon |
-| **Full** | 需要网络诊断 | Standard 全部功能，另加 tcpdump、iperf3 和 mtr |
+F7005TV3-ZWRT 版本为单一完整固件，预装 PON 管理、NPU 加速、IPTV 组播、硬件 SQM、iStore、指定网关、UPnP、MaoFan/Argon 主题、tcpdump、iperf3、mtr 等；不预装夸克 WebDAV，可从 iStore 按需安装。[查看功能对比](#固件功能对比)
 
-当前构建配置不预装夸克 WebDAV，可从 iStore 按需安装。[查看五版功能对比](#固件功能对比)
 
-当前构建默认跟随上游 [ZWRT](https://github.com/fxfall/ZWRT) `next` 最新提交，直接使用上游 `luci-app-zte-iptv`、`zte-iptv-msd` 与 `zte-iptv-epg-shanghai`，支持上海电信 A+B 混合口桥接（`ipoe_bridge_hybrid`）、A 面 DHCP Option 125 预设、电脑看直播（仅直播 MSD，自动创建 `br-lan.85`）、上海电信 EPG 自动获取 M3U 播放列表（`http://<光猫IP>:4022/playlist.m3u`）与 4022 网页播放器（`/player`，自托管 mpegts.js + MSE；4K HEVC 请用 PotPlayer/VLC）。EPG 拉取器与网页播放器由可选扩展包 `zte-iptv-epg-shanghai`（Apache-2.0，Standard/Full 配置均已选中）提供，核心 `zte-iptv-msd`（GPL-2.0-only）仅在检测到扩展文件时暴露相关路由；设置 `zte_msd.main.token` 时所有 4022 路径统一要求 `?token=...`，状态页/播放器/M3U/LuCI 链接自动透传 token（默认 token 为空）。配置步骤、实测状态及 UserID/SN/MAC 抓包获取方法见 [上海电信 A+B 双平面 IPTV 配置](docs/iptv-shanghai.md)（2026-12-26 实测：机顶盒点播、回看、连续直播正常；电脑 PotPlayer 直播正常；EPG 自动播放列表生成 217 个频道并正常播放；2026-12-27 复测拆包暴露、token 开/关、M3U/播放器 token 透传、trap 清理与 A+B 无回归均通过）。
+当前构建默认跟随上游 [ZWRT](https://github.com/fxfall/ZWRT) `next` 最新提交，直接使用上游 `luci-app-zte-iptv`、`zte-iptv-msd` 与 `zte-iptv-epg-shanghai`，支持上海电信 A+B 混合口桥接（`ipoe_bridge_hybrid`）、A 面 DHCP Option 125 预设、电脑看直播（仅直播 MSD，自动创建 `br-lan.85`）、上海电信 EPG 自动获取 M3U 播放列表（`http://<光猫IP>:4022/playlist.m3u`）与 4022 网页播放器（`/player`，自托管 mpegts.js + MSE；4K HEVC 请用 PotPlayer/VLC）。EPG 拉取器与网页播放器由可选扩展包 `zte-iptv-epg-shanghai`（Apache-2.0，固件默认包含）提供，核心 `zte-iptv-msd`（GPL-2.0-only）仅在检测到扩展文件时暴露相关路由；设置 `zte_msd.main.token` 时所有 4022 路径统一要求 `?token=...`，状态页/播放器/M3U/LuCI 链接自动透传 token（默认 token 为空）。配置步骤、实测状态及 UserID/SN/MAC 抓包获取方法见 [上海电信 A+B 双平面 IPTV 配置](docs/iptv-shanghai.md)（2026-12-26 实测：机顶盒点播、回看、连续直播正常；电脑 PotPlayer 直播正常；EPG 自动播放列表生成 217 个频道并正常播放；2026-12-27 复测拆包暴露、token 开/关、M3U/播放器 token 透传、trap 清理与 A+B 无回归均通过）。
 
-在 [GitHub Actions](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/workflows/build.yml) 的成功构建中按版本下载名称含 `firmware` 的压缩包（保留 30 天）。工作流仅手动触发。两版解压后的文件同名，请分目录保存。
+在 [GitHub Actions](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/workflows/build.yml) 的成功构建中下载名称含 `firmware` 的压缩包（保留 30 天）。工作流仅手动触发。
 
-Full 不再打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组播转 HTTP 使用 Standard 已预装的 `zte-iptv-msd`（单播转换）。
+F7005TV3-ZWRT 不打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组播转 HTTP 使用已预装的 `zte-iptv-msd`（单播转换）。
 
 升级前先备份配置和应用数据，按[构建与升级说明](docs/standard.md)核对校验值和机型，再通过 LuCI 上传 `*-sysupgrade.bin`。无需套用首次刷机的内核修补步骤。
 
@@ -41,24 +37,24 @@ Full 不再打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组�
 
 ✅ 表示默认包含，— 表示默认未包含。PonWrt 和 MaoWrt 适配其他硬件，仅供功能参考，不能互刷。
 
-| 功能 | ZWRT | Standard | Full | PonWrt | MaoWrt |
-| --- | :---: | :---: | :---: | :---: | :---: |
-| PON 管理 | ✅ | ✅ | ✅ | ✅ | — |
-| 硬件加速 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| IPTV 组播 | — | ✅ | ✅ | — | — |
-| 硬件 SQM | ✅ | ✅ | ✅ | CAKE | — |
-| 行为审计 | — | ✅ | ✅ | — | — |
-| CPU 调频 | ✅ | ✅ | ✅ | — | — |
-| VPN / 加密加速 | ✅ | ✅ | ✅ | 仅 `kmod-wireguard` | — |
-| 主题 | Bootstrap、Design | 默认 MaoFan | 默认 MaoFan | Argon、Bootstrap | MaoFan |
-| 指定网关 | — | ✅ | ✅ | — | ✅ |
-| iStore | — | ✅ | ✅ | — | ✅ |
-| UPnP | — | ✅ | ✅ | ✅ | ✅ |
-| 网卡诊断 | ethtool | ethtool | ethtool | ethtool-full | — |
-| 日常管理 | 软件包管理 | ✅ | ✅ | 软件包管理 | ✅ |
-| 夸克 WebDAV | — | — | — | — | ✅ |
-| 网络诊断 | — | — | tcpdump、iperf3、mtr | tcpdump、iperf3 | — |
-| USB 轻 NAS | — | — | — | — | 仅 USB 机型 |
+| 功能 | ZWRT | F7005TV3-ZWRT | PonWrt | MaoWrt |
+| --- | :---: | :---: | :---: | :---: |
+| PON 管理 | ✅ | ✅ | ✅ | — |
+| 硬件加速 | ✅ | ✅ | ✅ | ✅ |
+| IPTV 组播 | — | ✅ | — | — |
+| 硬件 SQM | ✅ | ✅ | CAKE | — |
+| 行为审计 | — | ✅ | — | — |
+| CPU 调频 | ✅ | ✅ | — | — |
+| VPN / 加密加速 | ✅ | ✅ | 仅 `kmod-wireguard` | — |
+| 主题 | Bootstrap、Design | 默认 MaoFan | Argon、Bootstrap | MaoFan |
+| 指定网关 | — | ✅ | — | ✅ |
+| iStore | — | ✅ | — | ✅ |
+| UPnP | — | ✅ | ✅ | ✅ |
+| 网卡诊断 | ethtool | ethtool | ethtool-full | — |
+| 日常管理 | 软件包管理 | ✅ | 软件包管理 | ✅ |
+| 夸克 WebDAV | — | — | — | ✅ |
+| 网络诊断 | — | tcpdump、iperf3、mtr | tcpdump、iperf3 | — |
+| USB 轻 NAS | — | — | — | 仅 USB 机型 |
 
 [插件明细与对比依据](docs/comparison.md) · [设备与分区](docs/device.md) · [插件与 IPTV 配置记录](docs/plugins.md) · [上海电信 A+B 双平面 IPTV](docs/iptv-shanghai.md) · [构建配置](configs/)
 
