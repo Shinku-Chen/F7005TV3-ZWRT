@@ -53,12 +53,12 @@ jobs:
           swap-storage: true
 
       - name: Checkout firmware recipe
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Checkout ZWRT
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: fxfall/ZWRT
           ref: ${{ inputs.ref || 'next' }}
@@ -130,7 +130,7 @@ jobs:
           (cd out && sha256sum * > SHA256SUMS.txt)
 
       - name: Upload verified artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: f7005tv3-${{ matrix.edition }}-${{ inputs.check_only && 'config' || 'firmware' }}-${{ github.run_number }}
           path: out/
