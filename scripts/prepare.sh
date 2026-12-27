@@ -48,10 +48,6 @@ while IFS='|' read -r repo rev subdir; do
     fi
 done < shinku-sources.txt
 
-if [[ "$edition" == full ]]; then
-    bash "$recipe/scripts/mihomo.sh" "$scratch"
-fi
-
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 
@@ -85,9 +81,6 @@ fi
 install -Dm755 "$recipe/files/etc/uci-defaults/99-shinku-defaults" files/etc/uci-defaults/99-shinku-defaults
 
 cp "$cfg/base.config" .config
-if [[ "$edition" == full ]]; then
-    echo '# CONFIG_RUBY_ENABLE_YJIT is not set' >> .config
-fi
 {
     cat "$cfg/plugins.conf" "$cfg/plugins-zte_f7005tv3.conf"
     if [[ "$edition" == full ]]; then cat "$cfg/plugins-full.conf"; fi
@@ -112,10 +105,6 @@ while read -r key; do
 done < <(grep '=y$' "$cfg/base.config"; sed 's/^/CONFIG_PACKAGE_/;s/$/=y/' shinku-packages.txt)
 if grep -Eq '^CONFIG_(TARGET_ROOTFS_INITRAMFS|FEED_istore)=y$' .config; then
     echo "Unexpected initramfs or runtime iStore feed" >&2
-    exit 1
-fi
-if [[ "$edition" == full ]] && grep -qx 'CONFIG_RUBY_ENABLE_YJIT=y' .config; then
-    echo 'Unexpected Ruby YJIT dependency' >&2
     exit 1
 fi
 exit "$missing"

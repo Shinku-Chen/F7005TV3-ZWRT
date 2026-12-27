@@ -5,10 +5,9 @@
 ## 版本选择
 
 - `standard` 默认选择 41 个必选包（含可选扩展包 `zte-iptv-epg-shanghai`，为上海电信 EPG 播放列表与 4022 网页播放器提供支持；核心 `zte-iptv-msd` 保持 GPL-2.0-only，扩展包声明 Apache-2.0 与 ucode/curl/openssl-util/ip-full/ip-bridge/kmod-macvlan 等运行时依赖）。完整依赖由 ZWRT 解析。
-- `full` 在此基础上增加 `configs/plugins-full.conf` 中的 4 个包（OpenClash 与网络诊断工具，使用上游 feeds）。Full 不再打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组播转 HTTP 使用 Standard 已预装的 `zte-iptv-msd`（单播转换）。Full 关闭 Ruby YJIT，避免额外 Rust 构建依赖。夸克 WebDAV 不再预装，可在设备上的 iStore 按需安装。
+- `full` 在此基础上增加 `configs/plugins-full.conf` 中的 3 个包（`tcpdump`、`iperf3`、`mtr-nojson`，使用上游 feeds）。Full 不打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组播转 HTTP 使用 Standard 已预装的 `zte-iptv-msd`（单播转换）。夸克 WebDAV 不预装，可在设备上的 iStore 按需安装。
 - `both` 并行构建两版。按 artifact 名称中的版本区分，解压到不同目录，内部固件文件名相同。名称中含 `config` 的产物不含固件。
 
-`scripts/mihomo.sh` 从 OpenClash `core` 分支 `master/meta` 下载最新 ARM64 核心，检查 ELF 架构后内置到 `/etc/openclash/core/clash_meta`，并在构建时生成 `mihomo.sha256` 供成品 SquashFS 复核。未预置订阅或账户凭证，网络服务需按实际拓扑配置。纯桥接下部分功能需要额外的管理网络出口。
 
 ## 构建
 
@@ -21,7 +20,6 @@
 
 两版首次初始化默认使用 MaoFan，也可切换至 Argon、Design 或 Bootstrap。Argon 仅注册主题并迁移自身配置。后续保留配置升级时，若已保留 luci.main.shinku_initialized 标记，会沿用原来的主题选择。
 
-Full 固件首次初始化时，若存在 `/etc/config/openclash`，会通过 UCI 将 `openclash.config.log_level` 设为 `warning`（OpenClash 中 `0` 表示沿用 YAML 配置，因此不写 `0`）；Standard 未安装 OpenClash 时自动跳过。保留配置升级且已带 `luci.main.shinku_initialized` 标记时，沿用用户已选择的 OpenClash 日志等级。
 
 两版都内置 UPnP 管理页，默认关闭服务，保留已有配置时沿用原设置。网卡诊断使用与上游 ZWRT 一致的 `ethtool`，不预装 `ethtool-full`；不要在 `extra_packages` 中指定 `ethtool-full`。
 
@@ -42,4 +40,3 @@ Full 固件首次初始化时，若存在 `/etc/config/openclash`，会通过 UC
 - [ZWRT](https://github.com/fxfall/ZWRT) 提供板级配置、内核和 ZTE 插件。
 - [ZWRT-AutoBuild](https://github.com/XL89757/ZWRT-AutoBuild) 提供清单与构建校验思路，[MaoWrt](https://github.com/huladabang/MaoWrt) 提供应用组合和主题设置参考。
 - [MaoFan](https://github.com/huladabang/luci-theme-maofan)、[指定网关](https://github.com/huladabang/luci-app-device-gateway)、[iStore](https://github.com/istoreos/istore) 按各自上游源码构建。
-- Full 使用 [OpenClash ARM64 核心](https://github.com/vernesong/OpenClash/tree/cd9d3c8d8f310c05481ffcf52750390025418c5d/master/meta)。

@@ -90,7 +90,6 @@ jobs:
           mkdir ../out
           cp shinku-packages.txt shinku-sources.txt upstream-cmdline.txt upstream-kernel-patch.sha256 ../out/
           echo "$EDITION" > ../out/edition.txt
-          if [[ "$EDITION" == full ]]; then cp mihomo.sha256 ../out/; fi
           ./scripts/diffconfig.sh > ../out/diffconfig
           git rev-parse HEAD > ../out/zwrt-commit.txt
           git -C .. rev-parse HEAD > ../out/recipe-commit.txt
@@ -121,12 +120,6 @@ jobs:
           cp "$target"/*-zte_f7005tv3-squashfs-sysupgrade.bin "$target"/*-zte_f7005tv3.manifest out/
           ZWRT/staging_dir/host/bin/fwtool -i out/metadata.json out/*-sysupgrade.bin
           python3 scripts/verify-firmware.py out
-          if [[ "$EDITION" == full ]]; then
-            image=(out/*-sysupgrade.bin)
-            tar -xOf "${image[0]}" sysupgrade-zte_f7005tv3/root > "$RUNNER_TEMP/root.squashfs"
-            unsquashfs -cat "$RUNNER_TEMP/root.squashfs" etc/openclash/core/clash_meta > "$RUNNER_TEMP/clash_meta"
-            echo "$(cat out/mihomo.sha256)  $RUNNER_TEMP/clash_meta" | sha256sum -c -
-          fi
           (cd out && sha256sum * > SHA256SUMS.txt)
 
       - name: Upload verified artifacts

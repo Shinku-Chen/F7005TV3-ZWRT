@@ -19,7 +19,6 @@
 | UPnP | `luci-app-upnp` + miniupnpd，默认关闭 | — | ✅ | ✅ | ✅ | ✅ |
 | 网卡诊断 | `ethtool`（与上游 ZWRT 对齐） | ethtool | ✅ | ✅ | ✅ | — |
 | 日常管理 | 文件管理器、ttyd 网页终端、nlbwmon 流量统计、软件包管理 | 软件包管理 | ✅ | ✅ | 软件包管理 | ✅ |
-| 代理工具 | Full 内置 OpenClash + ARM64 Mihomo 核心；MaoWrt 的 CI 禁止代理插件 | — | — | ✅ | — | — |
 | 夸克 WebDAV | `quark-webdav-lite`（iStore 按需安装） | — | — | — | — | ✅ |
 | 网络诊断 | tcpdump、iperf3、mtr | — | — | ✅ | tcpdump、iperf3 | — |
 | USB 轻 NAS | Samba4、USB 存储与 USB 共享上网 | — | — | — | — | 仅 USB 机型 |
