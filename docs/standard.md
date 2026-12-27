@@ -16,7 +16,7 @@
 
 - `configs/base.config` 选择机型、APK、SquashFS 和简体中文。
 - `configs/plugins.conf` 选择通用软件，`configs/plugins-zte_f7005tv3.conf` 保留光猫驱动、PON、IPTV（含 `luci-app-zte-iptv`、`zte-iptv-msd`、`zte-iptv-epg-shanghai`、`zte-iptv-omcproxy`）、SQM 和审计。每行一个必选包名。临时增选可用 `extra_packages`。IPTV 播放列表/网页播放器全部在插件页面配置；设置 `zte_msd.main.token` 后 4022 所有路径统一需要 `?token=...`，默认 token 为空。
-- `configs/packages.extra.conf` 按仓库、提交、包目录锁定第三方源码。更新前检查包版本、许可证及依赖。构建脚本将其复制到 ZWRT 的 `package/shinku/`，避免生成无效的 iStore 系统软件源。
+- `configs/packages.extra.conf` 按仓库、引用、包目录引入第三方源码；默认 `HEAD` 跟随各仓库默认分支最新提交，也可填入 40 位 commit 固定版本。更新前检查包版本、许可证及依赖。构建脚本将其复制到 ZWRT 的 `package/shinku/`，避免生成无效的 iStore 系统软件源。
 - 在干净的 ZWRT 源码根目录运行 `bash /path/to/F7005TV3-ZWRT/scripts/prepare.sh` 可以复现标准版配置阶段，增强版在该命令前加 `EDITION=full`。脚本会修改该源码树，仅用于一次性构建目录。
 
 两版首次初始化默认使用 MaoFan，也可切换至 Argon、Design 或 Bootstrap。Argon 仅注册主题并迁移自身配置。后续保留配置升级时，若已保留 luci.main.shinku_initialized 标记，会沿用原来的主题选择。

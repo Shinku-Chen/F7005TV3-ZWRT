@@ -21,16 +21,22 @@ if [[ "$edition" == full ]]; then
 fi
 while IFS='|' read -r repo rev subdir; do
     [[ -z "$repo" || "$repo" == \#* ]] && continue
-    [[ "$rev" =~ ^[0-9a-f]{40}$ ]] || exit 1
-    echo "Importing $repo at $rev"
     src="$scratch/${repo##*/}"
     git init -q "$src"
-    git -C "$src" fetch -q --depth=1 "https://github.com/$repo.git" "$rev"
-    git -C "$src" checkout -q --detach "$rev"
+    if [[ "$rev" == "HEAD" ]]; then
+        echo "Importing $repo at default branch HEAD"
+        git -C "$src" fetch -q --depth=1 "https://github.com/$repo.git" HEAD
+        git -C "$src" checkout -q --detach FETCH_HEAD
+    else
+        [[ "$rev" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid ref for $repo: $rev" >&2; exit 1; }
+        echo "Importing $repo at $rev"
+        git -C "$src" fetch -q --depth=1 "https://github.com/$repo.git" "$rev"
+        git -C "$src" checkout -q --detach "$rev"
+    fi
     if [[ "$subdir" == . ]]; then
         dest="package/shinku/${repo##*/}"
         mkdir "$dest"
-        git -C "$src" archive "$rev" | tar -x -C "$dest"
+        git -C "$src" archive HEAD | tar -x -C "$dest"
         test -f "$dest/Makefile"
     elif [[ -f "$src/$subdir/Makefile" ]]; then
         cp -a "$src/$subdir" package/shinku/
