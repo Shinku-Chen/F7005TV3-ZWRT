@@ -8,11 +8,11 @@
 - `full` 在此基础上增加 `configs/plugins-full.conf` 中的 4 个包（OpenClash 与网络诊断工具，使用上游 feeds）。Full 不再打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组播转 HTTP 使用 Standard 已预装的 `zte-iptv-msd`（单播转换）。Full 关闭 Ruby YJIT，避免额外 Rust 构建依赖。夸克 WebDAV 不再预装，可在设备上的 iStore 按需安装。
 - `both` 并行构建两版。按 artifact 名称中的版本区分，解压到不同目录，内部固件文件名相同。名称中含 `config` 的产物不含固件。
 
-`scripts/mihomo.sh` 固定 OpenClash 的 core 提交与 ARM64 压缩包 SHA-256，检查 ELF 架构后内置到 `/etc/openclash/core/clash_meta`。完整构建还会从成品 SquashFS 中提取该文件复核哈希。升级内核文件时同步核对上游版本和摘要。未预置订阅或账户凭证，网络服务需按实际拓扑配置。纯桥接下部分功能需要额外的管理网络出口。
+`scripts/mihomo.sh` 从 OpenClash `core` 分支 `master/meta` 下载最新 ARM64 核心，检查 ELF 架构后内置到 `/etc/openclash/core/clash_meta`，并在构建时生成 `mihomo.sha256` 供成品 SquashFS 复核。未预置订阅或账户凭证，网络服务需按实际拓扑配置。纯桥接下部分功能需要额外的管理网络出口。
 
 ## 构建
 
-在 GitHub Actions 中手动运行 Build ZWRT F7005TV3 firmware（仅支持 `workflow_dispatch`，不会随 push 或定时自动构建；等上游 ZWRT 更新后再手动触发）。默认锁定已核对的 ZWRT 提交，升级上游时可指定其他提交、标签或分支。先用 `check_only` 验证依赖选择，取消勾选后执行完整编译。两种模式都会记录源码版本、插件清单和配置差异。只有完整编译通过检查才会上传升级包、manifest、metadata.json 和 SHA256SUMS.txt。不会自动发布 Release。
+在 GitHub Actions 中手动运行 Build ZWRT F7005TV3 firmware（仅支持 `workflow_dispatch`，不会随 push 或定时自动构建）。默认跟随上游 `next` 最新提交，也可指定其他提交、标签或分支。先用 `check_only` 验证依赖选择，取消勾选后执行完整编译。两种模式都会记录源码版本、插件清单和配置差异。只有完整编译通过检查才会上传升级包、manifest、metadata.json 和 SHA256SUMS.txt。不会自动发布 Release。
 
 - `configs/base.config` 选择机型、APK、SquashFS 和简体中文。
 - `configs/plugins.conf` 选择通用软件，`configs/plugins-zte_f7005tv3.conf` 保留光猫驱动、PON、IPTV（含 `luci-app-zte-iptv`、`zte-iptv-msd`、`zte-iptv-epg-shanghai`、`zte-iptv-omcproxy`）、SQM 和审计。每行一个必选包名。临时增选可用 `extra_packages`。IPTV 播放列表/网页播放器全部在插件页面配置；设置 `zte_msd.main.token` 后 4022 所有路径统一需要 `?token=...`，默认 token 为空。
