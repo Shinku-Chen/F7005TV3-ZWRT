@@ -27,7 +27,7 @@ F7005TV3-ZWRT 版本为单一完整固件，预装 PON 管理、NPU 加速、IPT
 
 当前构建默认跟随上游 [ZWRT](https://github.com/fxfall/ZWRT) `next` 最新提交，直接使用上游 `luci-app-zte-iptv`、`zte-iptv-msd` 与 `zte-iptv-epg-shanghai`，支持上海电信 A+B 混合口桥接（`ipoe_bridge_hybrid`）、A 面 DHCP Option 125 预设、电脑看直播（仅直播 MSD，自动创建 `br-lan.85`）、上海电信 EPG 自动获取 M3U 播放列表（`http://<光猫IP>:4022/playlist.m3u`）与 4022 网页播放器（`/player`，自托管 mpegts.js + MSE；4K HEVC 请用 PotPlayer/VLC）。EPG 拉取器与网页播放器由可选扩展包 `zte-iptv-epg-shanghai`（Apache-2.0，固件默认包含）提供，核心 `zte-iptv-msd`（GPL-2.0-only）仅在检测到扩展文件时暴露相关路由；设置 `zte_msd.main.token` 时所有 4022 路径统一要求 `?token=...`，状态页/播放器/M3U/LuCI 链接自动透传 token（默认 token 为空）。配置步骤、实测状态及 UserID/SN/MAC 抓包获取方法见 [上海电信 A+B 双平面 IPTV 配置](docs/iptv-shanghai.md)（2026-12-26 实测：机顶盒点播、回看、连续直播正常；电脑 PotPlayer 直播正常；EPG 自动播放列表生成 217 个频道并正常播放；2026-12-27 复测拆包暴露、token 开/关、M3U/播放器 token 透传、trap 清理与 A+B 无回归均通过）。
 
-在 [GitHub Actions](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/workflows/build.yml) 触发构建；构建成功后会由同一 workflow 自动创建并发布新的 GitHub Release（同时保留名称含 `firmware` 的 workflow artifact 30 天）。
+在 [GitHub Actions](https://github.com/Shinku-Chen/F7005TV3-ZWRT/actions/workflows/build.yml) 触发构建；构建成功后会由同一 workflow 自动创建并发布新的 GitHub Release（同时保留名称含 `firmware` 的 workflow artifact 30 天）。构建使用 GitHub Actions cache 缓存 `ccache` 与 `dl` 下载目录。
 
 F7005TV3-ZWRT 不打包 XUPnPD / `luci-app-xupnpd` 与 UDPXY / `luci-app-udpxy`；组播转 HTTP 使用已预装的 `zte-iptv-msd`（单播转换）。
 
