@@ -70,21 +70,21 @@ jobs:
 
           本版为单一 **F7005TV3-ZWRT** 固件，不再区分 Standard / Full。
 
-          - 上游：[fxfall/ZWRT](https://github.com/fxfall/ZWRT) `next` @ `${ZWRT_COMMIT}`
+          - 上游：[fxfall/ZWRT](https://github.com/fxfall/ZWRT) \`next\` @ \`${ZWRT_COMMIT}\`
           - 构建配置：[${RECIPE_SHORT}](https://github.com/${REPO}/commit/${RECIPE_COMMIT})
           - 预装：PON 管理、NPU 加速、IPTV 专网（A+B 混合口、仅直播 MSD、上海电信 EPG 播放列表、4022 网页播放器与 token 透传）、硬件 SQM、行为审计、iStore、指定网关、UPnP、MaoFan/Argon 主题、tcpdump、iperf3、mtr 等。
           - 不预装：OpenClash / Mihomo、XUPnPD、UDPXY / udpxy、夸克 WebDAV、Tailscale。
-          - 构建校验：GitHub Actions 构建成功并通过 FIT、分区布局、SquashFS、元数据和包清单检查；`zwrt-zte-zx279133-zte_f7005tv3.manifest` 共 ${MANIFEST_COUNT} 项，`shinku-packages.txt` 列出 ${PKG_COUNT} 个必选包。本包尚未用该镜像执行真机升级/启动验证。
+          - 构建校验：GitHub Actions 构建成功并通过 FIT、分区布局、SquashFS、元数据和包清单检查；\`zwrt-zte-zx279133-zte_f7005tv3.manifest\` 共 ${MANIFEST_COUNT} 项，\`shinku-packages.txt\` 列出 ${PKG_COUNT} 个必选包。本包尚未用该镜像执行真机升级/启动验证。
 
           ## 升级前检查
 
           1. 先备份 LuCI 配置和应用数据，准备好 TTL 恢复条件。保留配置不能保证保留自行安装的应用。
-          2. 下载 `zwrt-zte-zx279133-zte_f7005tv3-squashfs-sysupgrade.bin` 和 `SHA256SUMS.txt`，按文件名核对 SHA-256。
-          3. 按 [升级说明](https://github.com/${REPO}/blob/main/docs/standard.md#升级前检查) 在 LuCI 上传 `.bin`。本版沿用上游 265 补丁，无需手动修改 cmdline。若机型或镜像检查失败，请停止升级。
+          2. 下载 \`zwrt-zte-zx279133-zte_f7005tv3-squashfs-sysupgrade.bin\` 和 \`SHA256SUMS.txt\`，按文件名核对 SHA-256。
+          3. 按 [升级说明](https://github.com/${REPO}/blob/main/docs/standard.md#升级前检查) 在 LuCI 上传 \`.bin\`。本版沿用上游 265 补丁，无需手动修改 cmdline。若机型或镜像检查失败，请停止升级。
 
           [构建运行 #${RUN_NUMBER}](${SERVER_URL}/${REPO}/actions/runs/${RUN_ID})
 
-          ZWRT 25.12-SNAPSHOT · 上游 `${ZWRT_SHORT}`
+          ZWRT 25.12-SNAPSHOT · 上游 \`${ZWRT_SHORT}\`
           EOF
           gh release create "$TAG" out/* \
             --repo "$REPO" \
