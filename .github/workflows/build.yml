@@ -29,6 +29,8 @@ jobs:
     name: Build F7005TV3-ZWRT
     runs-on: ubuntu-24.04
     timeout-minutes: 350
+    env:
+      CCACHE_MAXSIZE: 4G
     steps:
       - name: Free disk space
         if: ${{ !inputs.check_only }}
@@ -55,6 +57,26 @@ jobs:
           persist-credentials: false
           path: ZWRT
           fetch-depth: 1
+
+      - name: Cache ccache
+        if: ${{ !inputs.check_only }}
+        uses: actions/cache@v6
+        with:
+          path: ZWRT/.ccache
+          key: ccache-${{ runner.os }}-${{ hashFiles('configs/**') }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-${{ runner.os }}-${{ hashFiles('configs/**') }}-
+            ccache-${{ runner.os }}-
+
+      - name: Cache OpenWrt downloads
+        if: ${{ !inputs.check_only }}
+        uses: actions/cache@v6
+        with:
+          path: ZWRT/dl
+          key: dl-${{ runner.os }}-${{ hashFiles('configs/**') }}-${{ github.run_id }}
+          restore-keys: |
+            dl-${{ runner.os }}-${{ hashFiles('configs/**') }}-
+            dl-${{ runner.os }}-
 
       - name: Install build dependencies
         if: ${{ !inputs.check_only }}
