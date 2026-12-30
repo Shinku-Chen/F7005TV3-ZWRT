@@ -17,7 +17,8 @@ on:
         default: ""
 
 permissions:
-  contents: read
+  contents: write
+  actions: read
 
 concurrency:
   group: zwrt-${{ github.ref }}-${{ inputs.check_only }}
@@ -117,3 +118,86 @@ jobs:
           path: out/
           if-no-files-found: error
           retention-days: 30
+
+  release:
+    needs: build
+    if: ${{ !inputs.check_only && success() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download firmware artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p out
+          set +e
+          gh run download "$RUN_ID" --repo "$REPO" --name "F7005TV3-ZWRT-firmware-${RUN_NUMBER}" --dir out
+          rc=$?
+          set -e
+          if [ "$rc" -ne 0 ]; then
+            echo "No firmware artifact for run ${RUN_ID}; skip release."
+            exit 0
+          fi
+          test -f out/zwrt-zte-zx279133-zte_f7005tv3-squashfs-sysupgrade.bin
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+          SERVER_URL: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          DATE=$(TZ=Asia/Shanghai date +%Y%m%d)
+          DISPLAY_DATE=$(TZ=Asia/Shanghai date +%Y-%m-%d)
+          TAG="firmware-zwrt-${DATE}"
+          if gh api "repos/${REPO}/git/ref/tags/${TAG}" >/dev/null 2>&1 || gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            TAG="${TAG}-r${RUN_NUMBER}"
+          fi
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; skipping."
+            exit 0
+          fi
+          ZWRT_COMMIT=$(tr -d '\r\n' < out/zwrt-commit.txt)
+          RECIPE_COMMIT=$(tr -d '\r\n' < out/recipe-commit.txt)
+          ZWRT_SHORT=$(printf '%s' "$ZWRT_COMMIT" | cut -c1-7)
+          RECIPE_SHORT=$(printf '%s' "$RECIPE_COMMIT" | cut -c1-7)
+          MANIFEST_COUNT=$(wc -l < out/zwrt-zte-zx279133-zte_f7005tv3.manifest | tr -d ' ')
+          PKG_COUNT=$(wc -l < out/shinku-packages.txt | tr -d ' ')
+          TITLE="F7005TV3-ZWRT ${DISPLAY_DATE} 固件"
+          if [ "$TAG" != "firmware-zwrt-${DATE}" ]; then
+            TITLE="${TITLE} (#${RUN_NUMBER})"
+          fi
+          cat > release-notes.md <<EOF
+          **仅供已运行 ZWRT 的中兴 ZXHN F7005TV3 电信版（HW V3.1）升级。** 请先确认分区为 16 MiB kernel + 216 MiB UBI。原厂系统请从 [首次刷机固件与教程](https://github.com/${REPO}/releases/tag/firmware-zwrt-20261209) 开始，切勿将本页升级包直接上传至原厂管理页。
+
+          ## 版本说明
+
+          本版为单一 **F7005TV3-ZWRT** 固件，不再区分 Standard / Full。
+
+          - 上游：[fxfall/ZWRT](https://github.com/fxfall/ZWRT) \`next\` @ \`${ZWRT_COMMIT}\`
+          - 构建配置：[${RECIPE_SHORT}](https://github.com/${REPO}/commit/${RECIPE_COMMIT})
+          - 预装：PON 管理、NPU 加速、IPTV 专网（A+B 混合口、仅直播 MSD、上海电信 EPG 播放列表、4022 网页播放器与 token 透传）、硬件 SQM、行为审计、iStore、指定网关、UPnP、MaoFan/Argon 主题、tcpdump、iperf3、mtr 等。
+          - 不预装：OpenClash / Mihomo、XUPnPD、UDPXY / udpxy、夸克 WebDAV、Tailscale。
+          - 构建校验：GitHub Actions 构建成功并通过 FIT、分区布局、SquashFS、元数据和包清单检查；\`zwrt-zte-zx279133-zte_f7005tv3.manifest\` 共 ${MANIFEST_COUNT} 项，\`shinku-packages.txt\` 列出 ${PKG_COUNT} 个必选包。本包尚未用该镜像执行真机升级/启动验证。
+
+          ## 升级前检查
+
+          1. 先备份 LuCI 配置和应用数据，准备好 TTL 恢复条件。保留配置不能保证保留自行安装的应用。
+          2. 下载 \`zwrt-zte-zx279133-zte_f7005tv3-squashfs-sysupgrade.bin\` 和 \`SHA256SUMS.txt\`，按文件名核对 SHA-256。
+          3. 按 [升级说明](https://github.com/${REPO}/blob/main/docs/standard.md#升级前检查) 在 LuCI 上传 \`.bin\`。本版沿用上游 265 补丁，无需手动修改 cmdline。若机型或镜像检查失败，请停止升级。
+
+          [构建运行 #${RUN_NUMBER}](${SERVER_URL}/${REPO}/actions/runs/${RUN_ID})
+
+          ZWRT 25.12-SNAPSHOT · 上游 \`${ZWRT_SHORT}\`
+          EOF
+          gh release create "$TAG" out/* \
+            --repo "$REPO" \
+            --target "$RECIPE_COMMIT" \
+            --title "$TITLE" \
+            --notes-file release-notes.md \
+            --latest
+
